@@ -27,6 +27,7 @@ export async function listResearchTasks(treeId: string): Promise<ResearchGroup[]
     `select id, group_rank, group_label, group_unlocks, title, detail, links, done, channel, event_ids
        from research_tasks
       where tree_id = $1
+        and done = false -- las hechas se ocultan (siguen en la base de datos)
       order by group_rank, item_rank`,
     [treeId],
   );
