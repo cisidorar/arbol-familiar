@@ -20,7 +20,7 @@ Lo que un árbol genérico (MyHeritage) no copia: la guía de cementerios y sepu
 
 ## Operating Context
 
-- Acceso solo por invitación; sin registro libre. Nada se ve sin sesión; los enlaces de invitación los envía la administradora por WhatsApp o correo (la app no envía correos).
+- Acceso solo por invitación; sin registro libre. Nada se ve sin sesión; la app envía por correo las invitaciones y enlaces de contraseña (si el envío está configurado), desde un remitente que no recibe respuestas; la administradora también puede copiar el enlace y mandarlo por WhatsApp.
 - Datos que vienen de GEDCOM más hechos investigados (`data/investigacion.json`) con fuente, enlace y cita textual.
 - Portada pública mínima: solo antepasados fallecidos hace mucho y cifras generales.
 - Secciones existentes: árbol, fichas, búsqueda, cementerios, mapa, pendientes, administración.

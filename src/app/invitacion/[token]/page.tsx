@@ -21,12 +21,13 @@ export default async function InvitationPage({ params }: { params: Promise<{ tok
 
   if (!invitation) {
     return (
-      <AuthShell title="Este enlace ya no sirve" heading="Archivo Zamora Balcázar" lead="Pídele a quien administra el archivo que te mande un enlace nuevo.">
+      <AuthShell title="Este enlace ya no sirve" heading="Archivo Zamora Balcázar" lead="Cada enlace de invitación sirve una sola vez.">
         <Notice kind="aviso">
-          Este enlace venció o ya se usó. Pídele a quien administra el archivo que te mande uno nuevo.
+          Este enlace venció o ya se usó. Si ya creaste tu cuenta, no necesitas otro: entra con tu correo y tu contraseña. Si todavía no la
+          creas o no recuerdas la contraseña, pídele un enlace nuevo a quien administra el archivo.
         </Notice>
         <div className="mt-6">
-          <LinkButton href="/login">Ir a la pantalla de entrada</LinkButton>
+          <LinkButton href="/login">Entrar con mi cuenta</LinkButton>
         </div>
       </AuthShell>
     );

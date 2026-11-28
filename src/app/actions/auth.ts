@@ -57,7 +57,7 @@ export async function acceptInvite(_prev: FormState, formData: FormData): Promis
   const confirm = String(formData.get("confirm") ?? "");
 
   const invitation = await getInvitation(token);
-  if (!invitation) return { error: "Este enlace ya no sirve: venció o ya se usó. Pídele a quien administra el archivo que te mande uno nuevo." };
+  if (!invitation) return { error: "Este enlace ya no sirve: venció o ya se usó. Si ya creaste tu cuenta, entra con tu correo y tu contraseña; si no, pídele un enlace nuevo a quien administra el archivo." };
 
   // Con la persona del árbol elegida por quien invita, el nombre sale de ella; si no (invitaciones antiguas), se pide.
   const name =
