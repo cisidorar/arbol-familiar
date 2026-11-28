@@ -63,6 +63,10 @@ interface Props {
    *  La tarjeta lo dice con un botón que abre el árbol completo centrado en ella. */
   hiddenRelatives?: ReadonlyMap<string, number> | null;
   onShowAll?: (id: string) => void;
+  /** En «Solo mi familia»: los hijos y exparejas de quien mira van cerrados; la tarjeta de esa persona lo dice con este texto. */
+  ownCollapsed?: { id: string; label: string } | null;
+  /** Abre esos hijos y exparejas sin salir de «Solo mi familia». */
+  onOpenOwn?: () => void;
   /** Sube para volver el árbol a su vista de partida: ramas cerradas y encuadre completo. */
   resetKey?: number;
   /** Recibe los controles para acercar, alejar y ver todo el árbol (botones de quien lo usa). */
@@ -417,7 +421,7 @@ function fitReadable(chart: any, container: HTMLElement | null, transitionTime: 
   return false;
 }
 
-export default function FamilyTree({ data, mainId, line = null, version, resetKey = 0, controlsRef, onSelectPerson, selectedId = null, onCenterVisibility, onRecenter, onAddRelative, hiddenRelatives = null, onShowAll }: Props) {
+export default function FamilyTree({ data, mainId, line = null, version, resetKey = 0, controlsRef, onSelectPerson, selectedId = null, onCenterVisibility, onRecenter, onAddRelative, hiddenRelatives = null, onShowAll, ownCollapsed = null, onOpenOwn }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<any>(null);
   const lineRef = useRef<string[] | null>(line);
@@ -434,6 +438,10 @@ export default function FamilyTree({ data, mainId, line = null, version, resetKe
   hiddenRef.current = hiddenRelatives;
   const onShowAllRef = useRef(onShowAll);
   onShowAllRef.current = onShowAll;
+  const ownRef = useRef(ownCollapsed);
+  ownRef.current = ownCollapsed;
+  const onOpenOwnRef = useRef(onOpenOwn);
+  onOpenOwnRef.current = onOpenOwn;
   const onAddRelativeRef = useRef(onAddRelative);
   onAddRelativeRef.current = onAddRelative;
   // Abrir una rama puede dejar fuera de la vista a la persona central: se reencuadra o se avisa.
@@ -898,7 +906,9 @@ export default function FamilyTree({ data, mainId, line = null, version, resetKe
                 const open = (ev: Event) => {
                   ev.stopPropagation();
                   ev.preventDefault();
-                  onShowAllRef.current?.(more!.dataset.id ?? "");
+                  const who = more!.dataset.id ?? "";
+                  if (ownRef.current?.id === who) onOpenOwnRef.current?.();
+                  else onShowAllRef.current?.(who);
                 };
                 more.addEventListener("click", open);
                 more.addEventListener("keydown", (ev) => {
@@ -907,8 +917,12 @@ export default function FamilyTree({ data, mainId, line = null, version, resetKe
                 el.appendChild(more);
               }
               more.dataset.id = d.data.id;
-              more.textContent = `+${n} en todo el árbol`;
-              more.setAttribute("aria-label", `${d.data.data.label} tiene ${n} familiares más. Ver el árbol completo`);
+              const own = ownRef.current?.id === d.data.id ? ownRef.current : null;
+              more.textContent = own ? own.label : `+${n} en todo el árbol`;
+              more.setAttribute(
+                "aria-label",
+                own ? `${own.label} de ${d.data.data.label}` : `${d.data.data.label} tiene ${n} familiares más. Ver el árbol completo`,
+              );
             } else {
               more?.remove();
             }

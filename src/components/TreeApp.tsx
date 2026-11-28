@@ -146,6 +146,8 @@ export default function TreeApp({ data, user, homeId, selfId }: { data: any[]; u
   // comparten `data` con el original, así que editar a alguien sigue funcionando).
   const [onlyMine, setOnlyMine] = useState(Boolean(viewerId));
   const [filterRev, setFilterRev] = useState(0);
+  // Se abrieron los hijos y exparejas de quien mira (de partida van cerrados).
+  const [openedOwn, setOpenedOwn] = useState(false);
   const filtered = useMemo(() => {
     if (!onlyMine || !viewerId) return null;
     const people = new Map<string, { id: string; rels: { parents: string[]; children: string[]; spouses: string[] } }>(
@@ -155,6 +157,32 @@ export default function TreeApp({ data, user, homeId, selfId }: { data: any[]; u
     for (const id of people.keys()) {
       const c = closeness(people, viewerId, id);
       if (c && c.level !== "otro") keep.add(id);
+    }
+    // De partida, quien mira no ve a sus hijos (ni a los descendientes de ellos) ni a sus exparejas: quedan
+    // cerrados detrás de un botón en su propia tarjeta (ver `ownCollapsed`).
+    let ownCollapsed: { id: string; label: string } | null = null;
+    if (!openedOwn) {
+      const me = data.find((d) => d.id === viewerId);
+      const exes = ((me?.data as { divorced_from?: string[] } | undefined)?.divorced_from ?? []).filter((x) => keep.has(x));
+      const kids = (me?.rels.children ?? []).filter((x: string) => keep.has(x));
+      const below = new Set<string>();
+      const queue = [...kids];
+      for (let i = 0; i < queue.length; i++) {
+        const id = queue[i];
+        if (below.has(id)) continue;
+        below.add(id);
+        queue.push(...(people.get(id)?.rels.children ?? []));
+      }
+      const gone = new Set<string>([...exes, ...below]);
+      for (const id of below) for (const sp of people.get(id)?.rels.spouses ?? []) if (sp !== viewerId) gone.add(sp);
+      if (gone.size) {
+        for (const id of gone) keep.delete(id);
+        const parts = [
+          kids.length ? `${kids.length} ${kids.length === 1 ? "hijo" : "hijos"}` : "",
+          exes.length ? `${exes.length} ${exes.length === 1 ? "expareja" : "exparejas"}` : "",
+        ].filter(Boolean);
+        ownCollapsed = { id: viewerId, label: `Ver ${parts.join(" y ") || "más familia"}` };
+      }
     }
     const only = (ids: string[] | undefined) => (ids ?? []).filter((x) => keep.has(x));
     const list = data
@@ -167,9 +195,9 @@ export default function TreeApp({ data, user, homeId, selfId }: { data: any[]; u
       const n = [...(d.rels.parents ?? []), ...(d.rels.spouses ?? []), ...(d.rels.children ?? [])].filter((x: string) => !keep.has(x)).length;
       if (n) hidden.set(d.id, n);
     }
-    return { list, keep, hidden };
+    return { list, keep, hidden, ownCollapsed };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [onlyMine, viewerId, filterRev, data]);
+  }, [onlyMine, viewerId, filterRev, data, openedOwn]);
   // Si el centro cae fuera de «Mi familia» (se buscó a alguien lejano), se muestra todo el árbol.
   useEffect(() => {
     if (filtered && mainId && !filtered.keep.has(mainId)) setOnlyMine(false);
@@ -191,6 +219,8 @@ export default function TreeApp({ data, user, homeId, selfId }: { data: any[]; u
     setMainId(startId);
     // La vista de partida es «Solo mi familia».
     setOnlyMine(Boolean(viewerId));
+    setOpenedOwn(false);
+    setFilterRev((r) => r + 1);
     setResetKey((k) => k + 1);
   };
 
@@ -231,6 +261,11 @@ export default function TreeApp({ data, user, homeId, selfId }: { data: any[]; u
           key={filtered ? `mine-${filterRev}` : "all"}
           data={filtered ? filtered.list : data}
           hiddenRelatives={filtered?.hidden ?? null}
+          ownCollapsed={filtered?.ownCollapsed ?? null}
+          onOpenOwn={() => {
+            setOpenedOwn(true);
+            setFilterRev((r) => r + 1);
+          }}
           onShowAll={(id) => {
             setOnlyMine(false);
             if (id) recenter(id);
