@@ -116,6 +116,15 @@ Toda la app (inicio, fichas, cementerios, mapa, pendientes, administración, por
 - Sombra permitida solo en la foto de "Te tocó" y la nota pegada; botones, campos y listas siguen planos.
 - Componentes: `.alero` / `.alero-tejas` (franja de tejas), `.foto` (+ `.esq-a`, `.esq-b`), `.sello` (tarjeta con filete punteado), `.cinta`, `.album` (fondo).
 
+**Inicio, ramas y movimiento:**
+- "De dónde vienes": una columna por abuelo o abuela; "Por descubrir" ocupa tantas columnas como ramas junta. En cada rama manda el año al que llega (Special Elite, 2.25rem) y una guía de parra con una hoja por generación, a escala de la rama más larga; la cantidad va siempre escrita.
+- La fecha más cercana va en grande bajo el buscador (sello de 7rem, "En 4 días" en Zilla Slab) y no se repite en la lista; si es la única, queda en la lista.
+- Movimiento: el saludo y el buscador no se animan. Los sellos de fecha se timbran al cargar; la guía de parra brota una sola vez al llegar a ella (`Brota`); las tarjetas suben 2 px solo con mouse. Solo transform y opacity, curva `--al-salida`; con "reducir movimiento" todo queda quieto (lo que se despliega entra con un fundido).
+
+**Mapa de orígenes, marcadores y movimiento:**
+- Los círculos quedan en su comuna (se corren solo lo justo para no taparse) y el nombre se acomoda debajo, al lado o arriba (`placeMarkers`). Sin líneas ni hilos que los unan: se ven como flechas. El marcador de la comuna elegida o señalada va en burdeos.
+- El encuadre viaja 450 ms hasta su destino (`useTweenBox`); al arrastrar no. La comuna entra al panel desde la derecha y la lista vuelve desde la izquierda. Con "reducir movimiento" el mapa cambia directo.
+
 **Aplicación en toda la app:**
 - **Cabecera y barra del celular:** burdeos con texto blanco, pestaña activa adobe y borde de tejas colgando (no en el árbol flotante). Logo: fondo adobe con barra teja.
 - **Botones (`ui.tsx`):** principal teja (hover burdeos), secundario blanco con borde de tinta (hover adobe-2), enlace subrayado con hover teja. Campos con borde de tinta al enfocar. Avisos de información en adobe-2 con ícono burdeos.

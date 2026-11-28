@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import LinkSelf from "@/components/LinkSelf";
 import InicioSearch from "@/components/InicioSearch";
+import Brota from "@/components/Brota";
 import SectionHeader from "@/components/SectionHeader";
 import { requireSession } from "@/lib/auth/session";
 import { getFamilyChartData } from "@/lib/data/tree";
@@ -65,12 +66,43 @@ const TILE: Record<FamilyDateItem["kind"], string> = {
   casan: "bg-teja text-adobe",
 };
 
-function DateRow({ it, today, i, far = false, selfId, forceShow = false }: { it: FamilyDateItem; today: boolean; i: number; far?: boolean; selfId?: string | null; forceShow?: boolean }) {
-  const when = it.inDays === 0 ? "Hoy" : it.inDays === 1 ? "Mañana" : `En ${it.inDays} días`;
+const whenLabel = (inDays: number) => (inDays === 0 ? "Hoy" : inDays === 1 ? "Mañana" : `En ${inDays} días`);
+
+/** La fecha más cercana, en grande bajo el buscador: es lo primero que vale la pena leer. */
+function NextDate({ it, far, selfId }: { it: FamilyDateItem; far: boolean; selfId?: string | null }) {
+  const mine = Boolean(selfId) && it.people.length === 1 && it.people[0].id === selfId;
   return (
-    <li className={`${i >= 4 && !forceShow ? "hidden" : "flex"} items-center gap-4 relative rounded-2xl border-2 bg-white p-4 hover:border-ink ${today ? "border-ink" : "border-line"}`}>
+    <section aria-label="La fecha más cercana" className="al-tarjeta relative flex max-w-xl items-center gap-5 rounded-2xl border-2 border-ink bg-white p-5 sm:p-6">
       <span
-        className={`grid h-[4.5rem] w-[4.5rem] shrink-0 place-items-center rounded-full border-4 border-double border-adobe text-center leading-none ${TILE[it.kind]}`}
+        className={`al-estampa grid h-24 w-24 shrink-0 place-items-center rounded-full border-4 border-double border-adobe text-center leading-none sm:h-28 sm:w-28 ${TILE[it.kind]}`}
+        style={{ animationDelay: "80ms" }}
+        aria-hidden="true"
+      >
+        <span>
+          <span className="block font-maquina text-[2.25rem]">{it.day}</span>
+          <span className="block text-[1.125rem] font-bold uppercase">{MONTHS[it.month - 1]}</span>
+        </span>
+      </span>
+      <Link href={`/persona/${it.people[0].id}`} tabIndex={-1} aria-hidden="true" className="absolute inset-0 rounded-2xl" />
+      <div className="min-w-0">
+        <h2 className="font-slab text-[1.75rem] font-bold leading-tight text-burdeos">{whenLabel(it.inDays)}</h2>
+        {far && <p className="zb-apoyo">Familia extendida</p>}
+        <p className="mt-1 text-[1.25rem] leading-snug">{sentence(it, selfId)}</p>
+        {mine && <p className="zb-apoyo mt-2">{it.day} de {MONTH_FULL[it.month - 1]}</p>}
+      </div>
+    </section>
+  );
+}
+
+const EMPTY_SPAN: Record<number, string> = { 2: "sm:col-span-2", 3: "sm:col-span-2 lg:col-span-3", 4: "sm:col-span-2 lg:col-span-4" };
+
+function DateRow({ it, today, i, far = false, selfId, forceShow = false }: { it: FamilyDateItem; today: boolean; i: number; next?: boolean; far?: boolean; selfId?: string | null; forceShow?: boolean }) {
+  const when = whenLabel(it.inDays);
+  return (
+    <li className={`${i >= 4 && !forceShow ? "hidden" : "flex"} al-tarjeta relative items-center gap-4 rounded-2xl border-2 bg-white p-4 hover:border-ink ${today ? "border-ink" : "border-line"}`}>
+      <span
+        style={{ animationDelay: `${120 + Math.min(i, 3) * 70}ms` }}
+        className={`al-estampa grid h-[4.5rem] w-[4.5rem] shrink-0 place-items-center rounded-full border-4 border-double border-adobe text-center leading-none ${TILE[it.kind]}`}
         aria-hidden="true"
       >
         <span>
@@ -149,6 +181,12 @@ export default async function InicioPage() {
     .filter((i) => i.kind !== "muere" || ++deaths <= 2)
     .slice(0, 12);
 
+  // La más cercana va aparte, bajo el buscador, y no se repite en la lista. Si es la única, queda en la lista.
+  const dated = [...todayItems, ...soon];
+  const featured = dated.length > 1 ? dated[0] : null;
+  const listed = featured ? dated.slice(1) : dated;
+  const listTitle = listed[0]?.inDays === 0 ? "Hoy en la familia" : "Próximos 30 días en la familia";
+
   // Tus cuatro ramas: por cada abuelo/a, cuánto conocemos hacia atrás.
   type Rama = { id: string; name: string; count: number; gens: number; oldest: { name: string; year: number; place: string | null } | null };
   const direct = me
@@ -189,6 +227,11 @@ export default async function InicioPage() {
   const oldestYear = Number.isFinite(oldestAll) ? oldestAll : null;
   const knownRamas = ramas.filter((r) => r.count > 0);
   const emptyRamas = ramas.filter((r) => r.count === 0);
+  // Una columna por abuelo o abuela: la tarjeta "Por descubrir" ocupa tantas como ramas junta.
+  const ramaCols = Math.min(knownRamas.length + emptyRamas.length, 4);
+  const emptySpan = knownRamas.length % 4 === 0 ? 4 : Math.min(emptyRamas.length, 4 - (knownRamas.length % 4));
+  // Las guías se miden contra la rama que llega más atrás: así se comparan de un vistazo.
+  const maxGens = Math.max(1, ...knownRamas.map((r) => Math.min(r.gens, 16)));
 
   // Novedades: quién se sumó este mes, primero los de tu línea directa.
   const directSet = new Set(direct.map((a) => a.id));
@@ -236,35 +279,37 @@ export default async function InicioPage() {
                 </Link>
               )}
             </div>
+            {featured && (
+              <div className="mt-8">
+                <NextDate it={featured} far={farSet.has(featured)} selfId={selfId} />
+              </div>
+            )}
           </div>
 
-            {(todayItems.length > 0 || soon.length > 0) && (
-              <section className="lg:pt-2" aria-label={todayItems.length > 0 ? "Hoy en la familia" : "Próximos 30 días en la familia"}>
-                <h2 className="al-titulo al-regla">{todayItems.length > 0 ? "Hoy en la familia" : "Próximos 30 días en la familia"}</h2>
-                <ul className="mt-5 grid gap-4">
-                  {todayItems.map((it, i) => (
-                    <DateRow key={`t${i}`} it={it} today i={i} far={farSet.has(it)} selfId={selfId} />
-                  ))}
-                  {soon.map((it, i) => (
-                    <DateRow key={`s${i}`} it={it} today={false} i={i + todayItems.length} far={farSet.has(it)} selfId={selfId} />
-                  ))}
-                </ul>
-                {/* En el teléfono se ven 4 y el resto queda a un toque: nada desaparece sin avisar. */}
-                {todayItems.length + soon.length > 4 && (
-                  <details className="group mt-4">
-                    <summary className="inline-flex min-h-12 cursor-pointer list-none items-center rounded-full border-2 border-ink bg-white px-6 text-[1.125rem] font-bold [&::-webkit-details-marker]:hidden">
-                      <span className="group-open:hidden">Ver las otras {todayItems.length + soon.length - 4} fechas</span>
-                      <span className="hidden group-open:inline">Ocultar</span>
-                    </summary>
-                    <ul className="mt-4 grid gap-4">
-                      {[...todayItems, ...soon].slice(4).map((it, i) => (
-                        <DateRow key={`m${i}`} it={it} today={it.inDays === 0} i={0} far={farSet.has(it)} selfId={selfId} forceShow />
-                      ))}
-                    </ul>
-                  </details>
-                )}
-              </section>
-            )}
+          {listed.length > 0 && (
+            <section className="lg:pt-2" aria-label={listTitle}>
+              <h2 className="al-titulo al-regla">{listTitle}</h2>
+              <ul className="mt-5 grid gap-4">
+                {listed.map((it, i) => (
+                  <DateRow key={i} it={it} today={it.inDays === 0} i={i} far={farSet.has(it)} selfId={selfId} />
+                ))}
+              </ul>
+              {/* Se ven 4 y el resto queda a un toque: nada desaparece sin avisar. */}
+              {listed.length > 4 && (
+                <details className="group mt-4">
+                  <summary className="inline-flex min-h-12 cursor-pointer list-none items-center rounded-full border-2 border-ink bg-white px-6 text-[1.125rem] font-bold [&::-webkit-details-marker]:hidden">
+                    <span className="group-open:hidden">{listed.length === 5 ? "Ver la otra fecha" : `Ver las otras ${listed.length - 4} fechas`}</span>
+                    <span className="hidden group-open:inline">Ocultar</span>
+                  </summary>
+                  <ul className="al-aparece mt-4 grid gap-4">
+                    {listed.slice(4).map((it, i) => (
+                      <DateRow key={i} it={it} today={it.inDays === 0} i={0} far={farSet.has(it)} selfId={selfId} forceShow />
+                    ))}
+                  </ul>
+                </details>
+              )}
+            </section>
+          )}
         </div>
       </header>
 
@@ -286,45 +331,74 @@ export default async function InicioPage() {
           <section aria-label="De dónde vienes">
             <h2 className="al-titulo al-regla">De dónde vienes</h2>
             <p className="zb-texto mt-2 max-w-2xl text-gris">Una rama por cada abuelo o abuela. Toca una para abrir el árbol en esa persona.</p>
-            {knownRamas.length > 0 && (
-              <ul className={`mt-5 grid gap-4 sm:grid-cols-2 ${knownRamas.length >= 3 ? "lg:grid-cols-4" : ""}`}>
-                {knownRamas.map((r) => (
-                  <li key={r.id}>
-                    <Link href={`/?persona=${r.id}`} className="block h-full rounded-2xl border-2 border-ink bg-white p-5 hover:border-teja">
-                      <p className="zb-etiqueta !text-burdeos">Rama de</p>
-                      <p className="mt-1 font-slab text-[1.25rem] font-bold leading-tight">{r.name}</p>
-                      {/* Una marca por generación conocida: se ve de un vistazo qué tan atrás llega. */}
-                      <div className="mt-3 flex flex-wrap gap-1.5" aria-hidden="true">
+            <Brota className={`mt-5 grid gap-4 sm:grid-cols-2 ${ramaCols >= 4 ? "lg:grid-cols-4" : ramaCols === 3 ? "lg:grid-cols-3" : ""}`}>
+              {knownRamas.map((r, n) => (
+                <li key={r.id}>
+                  <Link
+                    href={`/?persona=${r.id}`}
+                    className="al-tarjeta group flex h-full flex-col rounded-2xl border-2 border-ink bg-white p-5 hover:border-teja"
+                  >
+                    <h3 className="font-slab text-[1.25rem] font-bold leading-tight sm:min-h-[4.5rem]">
+                      <span className="block font-body text-base text-burdeos">Rama de</span>
+                      {r.name}
+                    </h3>
+                    {/* El título reserva dos líneas de nombre: así el año y la guía quedan a la misma altura. */}
+                    <div className="pt-3">
+                      {r.oldest && (
+                        <p className="flex items-baseline gap-2">
+                          <span className="zb-apoyo">Llega a</span>
+                          <span className="font-maquina text-[2.25rem] leading-none text-burdeos">{r.oldest.year}</span>
+                        </p>
+                      )}
+                      {/* Guía de parra: una hoja por generación conocida. La cantidad va escrita abajo. */}
+                      <div className="al-guia mt-3" style={{ "--rama": `${n * 120}ms`, width: `${(Math.min(r.gens, 16) / maxGens) * 100}%` } as React.CSSProperties} aria-hidden="true">
                         {Array.from({ length: Math.min(r.gens, 16) }, (_, i) => (
-                          <span key={i} className="h-3 w-5 rounded-full bg-parra" style={{ opacity: 1 - i * 0.045 }} />
+                          <span key={i} className="al-nudo">
+                            <span className="al-hoja" style={{ "--i": i } as React.CSSProperties} />
+                          </span>
                         ))}
                       </div>
-                      <p className="zb-texto mt-3">
-                        {plural(r.count, "antepasado", "antepasados")} en {plural(r.gens, "generación", "generaciones")}.
-                        {r.oldest ? ` Llega hasta ${r.oldest.name}, nacido en ${r.oldest.year}${r.oldest.place ? `, ${r.oldest.place}` : ""}.` : ""}
+                      <p className="mt-3 text-[1.0625rem] font-bold">
+                        {plural(r.count, "antepasado", "antepasados")} en {plural(r.gens, "generación", "generaciones")}
                       </p>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {emptyRamas.length > 0 && (
-              <div className="mt-4 rounded-2xl border-2 border-dashed border-ink/50 p-5">
-                <p className="zb-etiqueta !text-burdeos">Por descubrir</p>
-                <p className="zb-texto mt-1">
-                  De la rama de{" "}
-                  {emptyRamas.map((r, i) => (
-                    <span key={r.id}>
-                      {i > 0 && (i === emptyRamas.length - 1 ? " y de " : ", ")}
-                      <Link href={`/persona/${r.id}`} className="font-bold underline decoration-2 underline-offset-4 hover:text-teja">
-                        {r.name}
-                      </Link>
+                    </div>
+                    {r.oldest && (
+                      <p className="zb-apoyo mt-1">
+                        Nacimiento de {r.oldest.name}
+                        {r.oldest.place ? `, ${r.oldest.place}` : ""}.
+                      </p>
+                    )}
+                    <span className="mt-auto inline-flex items-center gap-2 pt-3 text-base font-bold underline decoration-2 underline-offset-4 group-hover:text-teja">
+                      Ver en el árbol
+                      <svg aria-hidden="true" viewBox="0 0 20 20" className="al-flecha h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M3 10h13M11 5l5 5-5 5" />
+                      </svg>
                     </span>
-                  ))}{" "}
-                  todavía no hay antepasados en el archivo. Si sabes de dónde venían sus padres, cómo se llamaban o tienes fotos o papeles, cuéntaselo a quien administra el archivo: es lo que más falta.
-                </p>
-              </div>
-            )}
+                  </Link>
+                </li>
+              ))}
+              {emptyRamas.length > 0 && (
+                // Las ramas sin antepasados ocupan su lugar junto a las demás: se ve que son parte de las cuatro.
+                <li className={`flex flex-col rounded-2xl border-2 border-dashed border-ink/50 p-5 ${EMPTY_SPAN[emptySpan] ?? ""}`}>
+                  <p className="text-base font-bold text-burdeos">Por descubrir</p>
+                  <ul className={`mt-1 grid gap-x-5 gap-y-2 ${emptySpan >= 2 ? "sm:grid-cols-2" : ""}`}>
+                    {emptyRamas.map((r) => (
+                      <li key={r.id}>
+                        <h3 className="font-slab text-[1.25rem] font-bold leading-tight">
+                          <span className="block font-body text-base font-normal text-gris">Rama de</span>
+                          <Link href={`/persona/${r.id}`} className="inline-block py-1 underline decoration-2 underline-offset-4 hover:text-teja">
+                            {r.name}
+                          </Link>
+                        </h3>
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="zb-texto mt-4">
+                    Todavía no hay antepasados en el archivo. Si sabes de dónde venían sus padres, cómo se llamaban o tienes fotos o papeles, cuéntaselo a quien administra el archivo: es lo que más falta.
+                  </p>
+                </li>
+              )}
+            </Brota>
           </section>
         )}
 

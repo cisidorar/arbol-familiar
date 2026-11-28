@@ -752,6 +752,58 @@ div.f3 div.card-collapse:hover::before {
 }
 .al-titulo { font-family: var(--font-slab); font-weight: 700; font-size: clamp(1.6rem, 4.5vw, 2rem); line-height: 1.2; }
 
+/* Guía de parra de cada rama: un tallo con una hoja por generación. Quieta y completa por defecto. */
+.al-guia { position: relative; display: flex; align-items: center; height: 1.75rem; }
+.al-guia::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 2px; margin-top: -1px; background: var(--color-parra); transform-origin: left; }
+.al-nudo { position: relative; flex: 1 1 0; height: 100%; }
+.al-hoja { position: absolute; left: calc(50% - 0.55rem); bottom: 50%; width: 1.1rem; height: 1.1rem; border-radius: 0 100% 0 100%; background: var(--color-parra); }
+.al-nudo:nth-child(even) .al-hoja { bottom: auto; top: 50%; border-radius: 100% 0 100% 0; }
+
+/* Movimiento de Inicio. Solo transform y opacity; con "reducir movimiento" todo queda quieto salvo un fundido. */
+:root { --al-salida: cubic-bezier(0.23, 1, 0.32, 1); }
+@keyframes al-estampa { from { opacity: 0; transform: scale(1.18) rotate(-7deg); } }
+@keyframes al-fundido { from { opacity: 0; } }
+@keyframes al-sube { from { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: no-preference) {
+  /* Los sellos de las fechas se timbran al llegar; el texto no se mueve y se puede leer de inmediato. */
+  .al-estampa { animation: al-estampa 280ms var(--al-salida) backwards; }
+  /* "Ver las otras fechas": lo que aparece entra suave en vez de saltar. */
+  details[open] > .al-aparece { animation: al-sube 220ms var(--al-salida); }
+  /* La guía crece desde el tallo y las hojas brotan una tras otra, al llegar a "De dónde vienes". */
+  [data-brota="espera"] .al-guia::before { transform: scaleX(0); }
+  [data-brota="espera"] .al-hoja { opacity: 0; transform: scale(0.4); }
+  [data-brota="ya"] .al-guia::before { transition: transform 600ms var(--al-salida) var(--rama); }
+  [data-brota="ya"] .al-hoja { transition: transform 320ms var(--al-salida), opacity 320ms var(--al-salida); transition-delay: calc(var(--rama) + 160ms + var(--i) * 70ms); }
+
+  .al-tarjeta { transition: transform 160ms var(--al-salida), border-color 160ms ease; }
+  .al-tarjeta:active { transform: scale(0.99); }
+  .al-flecha { transition: transform 200ms var(--al-salida); }
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  .al-tarjeta:hover { transform: translateY(-2px); }
+  .al-tarjeta:hover:active { transform: scale(0.99); }
+  .group:hover .al-flecha { transform: translateX(4px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  details[open] > .al-aparece { animation: al-fundido 220ms ease; }
+}
+
+/* Mapa de orígenes. El encuadre viaja con useTweenBox; esto cubre el resto. */
+@keyframes al-aparece-quieto { from { opacity: 0; } }
+@keyframes al-desde-der { from { opacity: 0; transform: translateX(16px); } }
+@keyframes al-desde-izq { from { opacity: 0; transform: translateX(-16px); } }
+.al-comuna { transition: fill 200ms ease, stroke 150ms ease; }
+.al-marca { animation: al-aparece-quieto 240ms ease backwards; }
+@media (prefers-reduced-motion: no-preference) {
+  .al-avance { transition: transform 300ms var(--al-salida); }
+  /* La comuna entra desde la derecha y la lista vuelve desde la izquierda. */
+  .al-entra { animation: al-desde-der 220ms var(--al-salida); }
+  .al-vuelve { animation: al-desde-izq 220ms var(--al-salida); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .al-entra, .al-vuelve { animation: al-fundido 200ms ease; }
+}
+
 /* Alero: franja de teja con borde de tejas colgando. */
 .alero { height: 1.25rem; background: var(--color-teja); }
 .alero-tejas {

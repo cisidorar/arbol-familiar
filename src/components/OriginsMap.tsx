@@ -7,6 +7,8 @@ import LineageModal from "./LineageModal";
 import PersonPanel from "./PersonPanel";
 import { buildAncestorSteps } from "@/lib/lineage";
 import MapPersonPicker from "./MapPersonPicker";
+import { useTweenBox } from "./useTweenBox";
+import { placeMarkers } from "@/lib/map-layout";
 import { Initial, buttonClass } from "./ui";
 import {
   BASIS_LABELS,
@@ -147,6 +149,8 @@ export default function OriginsMap(props: {
   // En el teléfono la lista de personas queda debajo del mapa: al tocar una comuna se baja hasta ella.
   const pick = (code: string | null) => {
     setSelected(code);
+    // La fila bajo el puntero desaparece al cambiar de panel y no avisa que el mouse salió.
+    setHover(null);
     if (code && window.matchMedia("(max-width: 1023px)").matches) {
       requestAnimationFrame(() => listRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
     }
@@ -219,7 +223,6 @@ export default function OriginsMap(props: {
   const [view, setView] = useState<Box | null>(null);
   const [focus, setFocus] = useState<string>("all");
   const zv = view ?? zoneView;
-  const labelSize = zv ? Math.max(zv[2] - zv[0], zv[3] - zv[1]) / 46 : 10;
 
   // "Acercar a": una opción por región con datos (las regiones con pocas comunas se juntan: "O'Higgins y Maule").
   const zoomChips = useMemo(() => {
@@ -266,9 +269,12 @@ export default function OriginsMap(props: {
   // Arrastrar el mapa: se mueve el encuadre lo mismo que el puntero, en unidades del dibujo.
   const drag = useRef<{ id: number; x: number; y: number; box: Box; moved: boolean } | null>(null);
   const [dragging, setDragging] = useState(false);
+  // Lo que se dibuja: va viajando hacia el encuadre pedido (zv).
+  const shown = useTweenBox(zv, dragging);
+  const labelSize = shown ? Math.max(shown[2] - shown[0], shown[3] - shown[1]) / 46 : 10;
   const onDown = (e: React.PointerEvent<SVGSVGElement>) => {
-    if (!zv || (e.pointerType === "mouse" && e.button !== 0)) return;
-    drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, box: zv, moved: false };
+    if (!shown || (e.pointerType === "mouse" && e.button !== 0)) return;
+    drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY, box: shown, moved: false };
   };
   const onMove = (e: React.PointerEvent<SVGSVGElement>) => {
     const d = drag.current;
@@ -301,26 +307,22 @@ export default function OriginsMap(props: {
     setFocus("custom");
   };
 
-  // Nombres de las comunas con datos, separados cuando dos quedarían uno encima del otro.
-  const labels = useMemo(() => {
-    const placed: { code: string; name: string; x: number; y: number; w: number }[] = [];
-    const wanted = zoneMain
-      .filter((c) => summary.byComuna.has(c.code))
-      .map((c) => ({ code: c.code, name: c.name, x: (c.bbox[0] + c.bbox[2]) / 2, y: (c.bbox[1] + c.bbox[3]) / 2, w: c.name.length * labelSize * 0.6 }))
-      .sort((a, b) => a.y - b.y);
-    for (const l of wanted) {
-      let guard = 0;
-      while (
-        guard++ < 20 &&
-        placed.some((o) => Math.abs(o.x - l.x) < (o.w + l.w) / 2 && Math.abs(o.y - l.y) < labelSize * 1.25)
-      ) {
-        l.y += labelSize * 0.35;
-      }
-      placed.push(l);
-    }
-    return placed;
+  const markerR = (n: number) => labelSize * (0.55 + 0.1 * Math.min(n, 4));
+  // Marcador y nombre de cada comuna con datos, separados para que ninguno tape a otro.
+  const markers = useMemo(
+    () =>
+      placeMarkers(
+        zoneMain.flatMap((c) => {
+          const s = summary.byComuna.get(c.code);
+          return s
+            ? [{ code: c.code, name: c.name, x: (c.bbox[0] + c.bbox[2]) / 2, y: (c.bbox[1] + c.bbox[3]) / 2, r: markerR(s.count), labelW: c.name.length * labelSize * 0.55, labelH: labelSize * 1.15, weight: s.count }]
+            : [];
+        }),
+        labelSize * 0.12,
+      ),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [summary, zone, labelSize]);
+    [summary, zone, labelSize],
+  );
 
   // Función y no componente: definida aquí dentro, como componente se volvería
   // a montar en cada cambio de estado y las listas plegables perderían si están abiertas.
@@ -339,7 +341,7 @@ export default function OriginsMap(props: {
             <span className="hidden group-open:inline">Cerrar lista</span>
           </span>
         </summary>
-        <div className="border-t-2 border-line px-4 pb-4 pt-1 sm:px-5">
+        <div className="al-aparece border-t-2 border-line px-4 pb-4 pt-1 sm:px-5">
           {groupByGeneration(items).map((g) => (
             <div key={g.generation}>
               <p className={`${eyebrow} mt-3`}>{g.label}</p>
@@ -377,7 +379,6 @@ export default function OriginsMap(props: {
     `min-h-10 shrink-0 whitespace-nowrap rounded-full border-2 px-3.5 text-base font-bold transition ${isOn ? "border-ink bg-burdeos text-white" : "border-line bg-white text-ink hover:border-ink"}`;
   const floatBtn =
     "grid h-12 w-12 place-items-center bg-white text-[1.5rem] font-bold leading-none text-ink hover:bg-adobe-2";
-  const markerR = (n: number) => labelSize * (0.55 + 0.1 * Math.min(n, 4));
   const badge = (n: number) => (n >= 3 ? "text-white" : "text-ink");
   const zoomControls = (
     <div className="flex w-12 flex-col overflow-hidden rounded-2xl shadow-[0_10px_30px_rgba(0,0,0,0.15)]">
@@ -403,7 +404,7 @@ export default function OriginsMap(props: {
 
           <div className="mt-3" role="img" aria-label={`${located} de ${summary.total} antepasados con lugar conocido (${percent} %)`}>
             <div className="h-3 overflow-hidden rounded-full bg-adobe-2">
-              <div className="h-full rounded-full bg-parra" style={{ width: `${percent}%` }} />
+              <div className="al-avance h-full w-full origin-left rounded-full bg-parra" style={{ transform: `scaleX(${percent / 100})` }} />
             </div>
             <p className="zb-apoyo mt-1">{located} de {summary.total} con lugar conocido</p>
           </div>
@@ -489,8 +490,8 @@ export default function OriginsMap(props: {
         {/* El mapa */}
         <div className="relative order-2 h-[56svh] min-h-[22rem] shrink-0 overflow-hidden lg:absolute lg:inset-0 lg:h-full lg:overflow-visible lg:px-[17rem] lg:pb-24 lg:pt-4 xl:px-[26rem]">
           {zv && <div className="absolute right-3 top-3 z-10 lg:hidden">{zoomControls}</div>}
-          {zv ? (
-            <svg viewBox={viewBoxOf(zv)} className={`h-full w-full touch-pan-y select-none overflow-visible lg:touch-none ${dragging ? "cursor-grabbing" : "cursor-grab"}`}
+          {shown ? (
+            <svg viewBox={viewBoxOf(shown)} className={`h-full w-full touch-pan-y select-none overflow-visible lg:touch-none ${dragging ? "cursor-grabbing" : "cursor-grab"}`}
               onPointerDown={onDown}
               onPointerMove={onMove}
               onPointerUp={onUp}
@@ -525,7 +526,7 @@ export default function OriginsMap(props: {
                     stroke={isOn ? "#1a1917" : "#fff"}
                     strokeWidth={isOn ? labelSize * 0.22 : labelSize * 0.08}
                     strokeLinejoin="round"
-                    className="cursor-pointer outline-none"
+                    className="al-comuna cursor-pointer outline-none"
                     role="button"
                     tabIndex={0}
                     aria-label={`${c.name}: ${s.count}`}
@@ -538,45 +539,41 @@ export default function OriginsMap(props: {
                   </path>
                 );
               })}
-              {/* Un círculo oscuro por comuna, con la cantidad de antepasados */}
-              {zoneMain.map((c) => {
-                const s = summary.byComuna.get(c.code);
-                if (!s) return null;
-                const x = (c.bbox[0] + c.bbox[2]) / 2, y = (c.bbox[1] + c.bbox[3]) / 2, r = markerR(s.count);
+              {/* Un círculo oscuro por comuna con la cantidad de antepasados, y su nombre siempre a la vista
+                  (en el teléfono no hay "pasar el mouse"). Número y nombre se tocan igual que la comuna. */}
+              {markers.map((m) => {
+                const on = selected === m.code || hover === m.code;
                 return (
                   <g
-                    key={`m-${c.code}`}
-                    className="cursor-pointer"
-                    onClick={() => pick(selected === c.code ? null : c.code)}
-                    onMouseEnter={() => setHover(c.code)}
+                    key={`m-${m.code}`}
+                    className="al-marca cursor-pointer"
+                    onClick={() => pick(selected === m.code ? null : m.code)}
+                    onMouseEnter={() => setHover(m.code)}
                     onMouseLeave={() => setHover(null)}
                   >
-                    <circle cx={x} cy={y} r={r} fill="#1a1917" stroke="#fff" strokeWidth={labelSize * 0.12} />
-                    <text x={x} y={y} textAnchor="middle" dominantBaseline="central" fontSize={labelSize * 0.8} fontWeight={700} fill="#fff" className="pointer-events-none select-none">
-                      {s.count}
+                    <circle cx={m.cx} cy={m.cy} r={m.r} fill={on ? "#6e1f2e" : "#1a1917"} stroke="#fff" strokeWidth={labelSize * (on ? 0.25 : 0.12)} />
+                    <text x={m.cx} y={m.cy} textAnchor="middle" dominantBaseline="central" fontSize={labelSize * 0.8} fontWeight={700} fill="#fff" className="select-none">
+                      {m.weight}
+                    </text>
+                    <text
+                      x={m.label.x + m.label.w / 2}
+                      y={m.label.y + m.label.h / 2}
+                      textAnchor="middle"
+                      dominantBaseline="central"
+                      fontSize={labelSize * 0.95}
+                      fontWeight={700}
+                      fill="#1e1a17"
+                      stroke="#fbf5e8"
+                      strokeWidth={labelSize * 0.3}
+                      paintOrder="stroke"
+                      strokeLinejoin="round"
+                      className="select-none"
+                    >
+                      {m.name}
                     </text>
                   </g>
                 );
               })}
-              {/* El nombre de cada comuna con datos, siempre a la vista (en el teléfono no hay "pasar el mouse"). */}
-              {labels.map((l) => (
-                <text
-                  key={`n-${l.code}`}
-                  x={l.x}
-                  y={l.y + markerR(summary.byComuna.get(l.code)?.count ?? 1) + labelSize * 1.05}
-                  textAnchor="middle"
-                  fontSize={labelSize * 0.95}
-                  fontWeight={700}
-                  fill="#1e1a17"
-                  stroke="#fbf5e8"
-                  strokeWidth={labelSize * 0.3}
-                  paintOrder="stroke"
-                  strokeLinejoin="round"
-                  className="pointer-events-none select-none"
-                >
-                  {l.name}
-                </text>
-              ))}
             </svg>
           ) : (
             <p className="zb-texto mx-auto mt-24 max-w-md rounded-3xl bg-white p-6 text-gris shadow">
@@ -617,12 +614,12 @@ export default function OriginsMap(props: {
         {listOpen ? (
           <aside className="relative z-10 order-4 mx-3 mb-3 flex min-h-[18rem] flex-col overflow-hidden rounded-3xl bg-white shadow-[0_10px_40px_rgba(0,0,0,0.12)] lg:absolute lg:bottom-5 lg:right-4 lg:top-5 lg:m-0 lg:w-[24rem]">
             {sel ? (
-              <div ref={listRef} className="min-h-0 flex-1 scroll-mt-4 overflow-y-auto p-5">
+              <div key={sel.code} ref={listRef} className="al-entra min-h-0 flex-1 scroll-mt-4 overflow-y-auto p-5">
                 <button type="button" onClick={() => pick(null)} className={buttonClass("secundario", "!border-transparent !bg-adobe-2 hover:!bg-line")}>
                   <span aria-hidden>←</span> Todas las comunas
                 </button>
-                <p className="zb-texto mt-5 text-gris">{regionLabel(regionName(sel.regionCode))}</p>
-                <h2 className="zb-titulo mt-1">{COMUNA_NAME.get(sel.code) ?? sel.code}</h2>
+                <h2 className="zb-titulo mt-5">{COMUNA_NAME.get(sel.code) ?? sel.code}</h2>
+                <p className="zb-texto text-gris">{regionLabel(regionName(sel.regionCode))}</p>
                 <p className="zb-texto mt-3">
                   <strong>{sel.count === 1 ? "1 antepasado" : `${sel.count} antepasados`}</strong> {sel.count === 1 ? "nació" : "nacieron"} aquí.
                 </p>
@@ -672,7 +669,7 @@ export default function OriginsMap(props: {
                     Ocultar
                   </button>
                 </div>
-                <div ref={listRef} className="min-h-0 flex-1 scroll-mt-4 overflow-y-auto border-t border-line">
+                <div ref={listRef} className="al-vuelve min-h-0 flex-1 scroll-mt-4 overflow-y-auto border-t border-line">
                   {ranked.length ? (
                     <ul>
                       {ranked.map((c) => (
