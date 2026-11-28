@@ -381,3 +381,20 @@ export function collapseParents(expanded: Expanded, id: string, parentsOf: (id: 
     queue.push(...parentsOf(who));
   }
 }
+
+/**
+ * Cuánto correr la vista, en un eje, para que entre lo recién abierto (`min`…`max`) en la franja libre
+ * (`lo`…`hi`). La tarjeta tocada (`anchor`) manda: nunca se saca de la franja, aunque lo nuevo no quepa
+ * entero (abrir muchos hermanos hacia un lado dejaba fuera de la pantalla justo a quien se tocó).
+ */
+export function revealShift(lo: number, hi: number, min: number, max: number, anchor: { start: number; end: number } | null): number {
+  let shift = 0;
+  if (max - min > hi - lo) shift = min < lo ? lo - min : 0; // no cabe todo: se prioriza el borde de partida
+  else if (min < lo) shift = lo - min;
+  else if (max > hi) shift = hi - max;
+  if (!anchor || !shift) return shift;
+  // Lo más que se puede correr sin que la tarjeta tocada pase el borde. Si ya estaba afuera, no se empeora.
+  const most = Math.max(0, hi - anchor.end);
+  const least = Math.min(0, lo - anchor.start);
+  return Math.min(most, Math.max(least, shift));
+}

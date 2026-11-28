@@ -12,6 +12,7 @@ import {
   shownSiblings,
   siblingsSide,
   collapseParents,
+  revealShift,
   type ExpandAction,
   type Expanded,
 } from "@/lib/tree-nav";
@@ -290,7 +291,8 @@ function miniTreeLabel(action: ExpandAction, selfId: string): string {
     if (n > 1) return "Más familia";
     if (spouses) return action.partly.spouses ? "Otra pareja" : "Pareja";
     if (children) return action.partly.children ? "Otros hijos" : "Hijos";
-    if (parents) return "Padres";
+    // "Padres" a secas es el que los abre aquí mismo; este cambia de árbol y lo dice.
+    if (parents) return "Ir a sus padres";
   }
   return "";
 }
@@ -699,14 +701,8 @@ export default function FamilyTree({ data, mainId, line = null, version, resetKe
           minL = Math.min(minL, a.left); maxR = Math.max(maxR, a.right);
           minT = Math.min(minT, a.top); maxB = Math.max(maxB, a.bottom);
         }
-        const shift = (lo: number, hi: number, min: number, max: number) => {
-          if (max - min > hi - lo) return min < lo ? lo - min : 0; // no cabe todo: se prioriza el borde de partida
-          if (min < lo) return lo - min;
-          if (max > hi) return hi - max;
-          return 0;
-        };
-        const dx = shift(left, right, minL, maxR);
-        const dy = shift(top, bottom, minT, maxB);
+        const dx = revealShift(left, right, minL, maxR, a && { start: a.left, end: a.right });
+        const dy = revealShift(top, bottom, minT, maxB, a && { start: a.top, end: a.bottom });
         if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return false;
         (f3 as any).handlers.cardToMiddle({
           datum: { x: 0, y: 0 },
@@ -717,7 +713,34 @@ export default function FamilyTree({ data, mainId, line = null, version, resetKe
         });
         return true;
       };
-      const updateKeepingInPlace = (d: any) => {
+      // Tras plegar, las filas de arriba desaparecen y la tarjeta tocada sigue en su lugar: quedaba media pantalla
+      // vacía y su gente cortada abajo. Se sube la vista lo justo, o se reencuadra si había quedado muy chica.
+      // Devuelve true si movió la vista (hay que esperar a que llegue antes de revisar qué quedó a la vista).
+      const closeGap = (): boolean => {
+        const box = containerRef.current?.getBoundingClientRect();
+        const view = (chart.svg.parentNode as any)?.__zoom as { k: number; x: number; y: number } | undefined;
+        if (!box || !view) return false;
+        if (view.k < READABLE_FIT_SCALE) {
+          fitView();
+          return true;
+        }
+        const phone = box.width < PHONE_MAX_WIDTH;
+        const rects = [...(containerRef.current?.querySelectorAll<HTMLElement>(".card") ?? [])].map((el) => el.getBoundingClientRect());
+        if (!rects.length) return false;
+        const spare = Math.min(...rects.map((r) => r.top)) - (box.top + TOP_INSET[phone ? "phone" : "desktop"]);
+        const cut = Math.max(...rects.map((r) => r.bottom)) + PILL_ROOM - box.bottom;
+        const up = Math.min(spare, cut);
+        if (up <= 1) return false;
+        (f3 as any).handlers.cardToMiddle({
+          datum: { x: 0, y: 0 },
+          svg: chart.svg,
+          svg_dim: { width: 2 * view.x, height: 2 * (view.y - up) },
+          scale: view.k,
+          transition_time: 300,
+        });
+        return true;
+      };
+      const updateKeepingInPlace = (d: any, folding = false) => {
         const beforeIds = new Set(visibleIds());
         keepInPlace(d);
         setNotice(null);
@@ -727,9 +750,13 @@ export default function FamilyTree({ data, mainId, line = null, version, resetKe
         viewTimerRef.current = setTimeout(() => {
           const newIds = new Set([...visibleIds()].filter((id) => !beforeIds.has(id)));
           const moved = revealNewCards(newIds, d.data.id);
-          const settle = () => {
+          const check = () => {
             nudgeBelowHeader();
             checkMainInView();
+          };
+          const settle = () => {
+            if (folding && closeGap()) viewTimerRef.current = setTimeout(check, 460);
+            else check();
           };
           if (moved) viewTimerRef.current = setTimeout(settle, transition + 60);
           else settle();
@@ -788,7 +815,7 @@ export default function FamilyTree({ data, mainId, line = null, version, resetKe
             const byId = new Map<string, any>(data.map((x: any) => [x.id as string, x]));
             collapseParents(currentExpanded(), d.data.id, (id) => (byId.get(id)?.rels?.parents ?? []) as string[]);
             setAnnouncement(`Se ocultaron los padres de ${d.data.data.label}.`);
-            updateKeepingInPlace(d);
+            updateKeepingInPlace(d, true);
             return;
           }
           // «Hermanos»: sus padres ya están a la vista pero sus hermanos no; se abren sin tocar nada más.
@@ -804,7 +831,7 @@ export default function FamilyTree({ data, mainId, line = null, version, resetKe
           if (collapseButton) {
             const nodes = ((chart.store.getTree() as any)?.data ?? []) as any[];
             collapseSiblings(currentExpanded(), d.data.id, shownSiblings(d, nodes, currentExpanded()));
-            updateKeepingInPlace(d);
+            updateKeepingInPlace(d, true);
             return;
           }
           const onMiniTree = Boolean((e.target as Element | null)?.closest?.(".mini-tree"));
@@ -1019,6 +1046,7 @@ export default function FamilyTree({ data, mainId, line = null, version, resetKe
           }
 
           const mini = this.querySelector(".mini-tree");
+          this.classList.toggle("tiene-mas", Boolean(this.querySelector(".card-more")));
           if (!mini) return;
           const action = actionFor(d);
           const hint = miniTreeHint(action, d.data.data.label);
@@ -1082,7 +1110,14 @@ export default function FamilyTree({ data, mainId, line = null, version, resetKe
     // Con la línea hasta quien mira, el árbol queda largo hacia abajo: se
     // encuadra entero para que se vea todo el camino.
     if (lineRef.current) fitView();
-    else chartRef.current.updateTree({ tree_position: "main_to_middle" });
+    else {
+      // Centrar solo a la persona dejaba a sus abuelos bajo la cabecera: se centra el alto que cabe en la franja libre.
+      const chart = chartRef.current;
+      chart.updateTree({ tree_position: "inherit" });
+      const main = chart.store?.getTree?.()?.data?.[0];
+      const phone = Boolean(containerRef.current && containerRef.current.clientWidth < PHONE_MAX_WIDTH);
+      if (main) centerView(chart, containerRef.current, main, phone ? PHONE_MIN_SCALE : 1, 400, true);
+    }
   }, [mainId]);
 
   // "Archivo Zamora Balcázar" (el título): se cierran todas las ramas que se abrieron a mano

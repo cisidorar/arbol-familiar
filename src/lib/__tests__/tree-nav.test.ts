@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   collapseParents,
   collapseSiblings,
+  revealShift,
   decideExpand,
   emptyExpanded,
   expandDirection,
@@ -410,5 +411,21 @@ describe("collapseParents", () => {
     expect([...ex.up]).toEqual([]);
     expect(ex.sibs.has("padre")).toBe(false);
     expect(ex.sibs.has("hijo")).toBe(true);
+  });
+});
+
+describe("revealShift", () => {
+  const card = { start: 600, end: 850 };
+  it("corre lo justo cuando lo nuevo cabe", () => {
+    expect(revealShift(0, 1000, -100, 850, card)).toBe(100);
+    expect(revealShift(0, 1000, 600, 1080, card)).toBe(-80);
+    expect(revealShift(0, 1000, 100, 900, card)).toBe(0);
+  });
+  it("si lo nuevo no cabe, la tarjeta tocada igual queda a la vista", () => {
+    // Seis hermanos hacia la izquierda: antes se corría 1.275 px y la tarjeta salía por la derecha.
+    expect(revealShift(0, 1000, -1275, 850, card)).toBe(150);
+  });
+  it("no empuja más afuera una tarjeta que ya estaba fuera", () => {
+    expect(revealShift(0, 1000, -500, 1200, { start: 900, end: 1150 })).toBe(0);
   });
 });
