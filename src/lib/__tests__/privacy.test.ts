@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { limitLiving } from "../privacy";
+import { FICHA_PHOTO_PREFIX, limitLiving, photoVisibleSql } from "../privacy";
 import type { TimelineEntry } from "../timeline";
 
 const entry = (kind: string, extra: Record<string, unknown> = {}) =>
@@ -29,5 +29,13 @@ describe("limitLiving", () => {
   });
   it("los fallecidos no se tocan", () => {
     expect(limitLiving(make(false), false).timeline).toHaveLength(4);
+  });
+});
+
+describe("fotos de actas", () => {
+  it("quien puede editar las ve todas; quien solo lee, no las ligadas a alguien vivo", () => {
+    expect(photoVisibleSql(true)).toBe("true");
+    expect(photoVisibleSql(false)).toMatch(/^not exists .*vp\.is_living\)$/);
+    expect(FICHA_PHOTO_PREFIX).toBe("/api/fichas/foto?id=");
   });
 });

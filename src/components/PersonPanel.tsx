@@ -2,6 +2,8 @@
 
 import { closeness, closenessLabel, showClosenessLine } from "@/lib/closeness";
 import FotosActas from "./FotosActas";
+import { FICHA_PHOTO_PREFIX } from "@/lib/privacy";
+import { photosByEntry } from "@/lib/photo-events";
 import AddParticipant, { type NewParticipantPayload } from "./AddParticipant";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -66,7 +68,7 @@ interface PersonDetail {
   /** Solo administradores: puede marcar hechos «por revisar». */
   canReview?: boolean;
   timeline: TimelineEntry[];
-  /** Fotos de actas vinculadas a la persona; solo las ven administradoras, porque la imagen se sirve desde Tareas. */
+  /** Fotos de actas vinculadas a la persona (las que quien mira puede ver). */
   media?: { id: string; original_url: string | null; title: string | null; transcription?: string | null }[];
   /** Uniones en las que es pareja (de ahí salen las parejas para un matrimonio nuevo). */
   familiesAsPartner?: {
@@ -208,8 +210,11 @@ function TimelineItem({
   onChildDate,
   ownerName,
   onAddParticipant,
+  photos,
 }: {
   entry: TimelineEntry;
+  /** Fotos del acta que documenta este hecho. */
+  photos?: NonNullable<PersonDetail["media"]>;
   accentColor: string;
   /** Color del punto de la línea de vida: rosado o azul según el sexo de la persona a la que se refiere el hecho. */
   dotColor?: string;
@@ -305,6 +310,7 @@ function TimelineItem({
             )}
           </ul>
         )}
+        {photos && <FotosActas fotos={photos} enHecho />}
         {e.sources.length > 0 && (
           <ul className="mt-3 flex flex-col items-stretch gap-2.5">
             {e.sources.map((s) => (
@@ -763,6 +769,19 @@ export default function PersonPanel({
   const ownCount = visibleTimeline.filter((e) => !e.person).length;
   const familyFacts = visibleTimeline.length - ownCount;
   const shownTimeline = withFamily ? visibleTimeline : visibleTimeline.filter((e) => !e.person);
+  // Cada acta va junto a su hecho. La sepultura con lugar no está en la línea de vida: va en el recuadro de arriba.
+  const actas = (person?.media ?? []).filter((m) => m.original_url?.startsWith(FICHA_PHOTO_PREFIX));
+  const placed = photosByEntry(actas, person?.timeline ?? []);
+  const burialCard = Boolean(person && !person.isLiving && site && !isCremationPlace(site));
+  const photosOf = new Map<TimelineEntry, typeof actas>();
+  const burialPhotos: typeof actas = [];
+  const otherPhotos = [...placed.rest];
+  for (const [i, list] of placed.byEntry) {
+    const entry = person!.timeline[i];
+    if (shownTimeline.includes(entry)) photosOf.set(entry, list);
+    else if (burialCard && !visibleTimeline.includes(entry)) burialPhotos.push(...list);
+    else otherPhotos.push(...list);
+  }
   const sourcesAll = (() => {
     const seen = new Set<string>();
     const list: { source: TimelineSource; context: string }[] = [];
@@ -963,6 +982,12 @@ export default function PersonPanel({
                           Cómo llegar <span aria-hidden="true">↗</span>
                         </a>
                       )}
+                      {/* Las actas de la sepultura, en su propia fila para no apretar los datos. */}
+                      {burialPhotos.length > 0 && (
+                        <div className="basis-full">
+                          <FotosActas fotos={burialPhotos} enHecho />
+                        </div>
+                      )}
                     </div>
                   ) : canEdit ? (
                     <button
@@ -1074,16 +1099,12 @@ export default function PersonPanel({
                     <p className="mt-1 whitespace-pre-line text-base leading-relaxed text-ink">{person.notes}</p>
                   </div>
                 )}
-                {(() => {
-                  const fotos = !person.canReview ? [] : (person.media ?? []).filter((m) => (m.original_url?.startsWith("/api/fichas/foto?id=") || m.original_url?.startsWith("/api/tareas/imagen?id=")));
-                  if (fotos.length === 0) return null;
-                  return (
-                    <div className="border-b-2 border-adobe-2 px-5 py-4 sm:px-7">
-                      <p className="text-base font-bold uppercase tracking-wide text-gris">Fotos de actas</p>
-                      <FotosActas fotos={fotos} />
-                    </div>
-                  );
-                })()}
+                {otherPhotos.length > 0 && (
+                  <div className="border-b-2 border-adobe-2 px-5 py-4 sm:px-7">
+                    <p className="text-base font-bold uppercase tracking-wide text-gris">{otherPhotos.length < actas.length ? "Otras fotos de actas" : "Fotos de actas"}</p>
+                    <FotosActas fotos={otherPhotos} />
+                  </div>
+                )}
                 <div className="flex flex-wrap items-center justify-between gap-3 px-5 pb-1 pt-5 sm:px-7">
                   <p className="text-base text-gris">
                     {visibleTimeline.length === 1 ? "1 hecho" : `${visibleTimeline.length} hechos`}
@@ -1100,6 +1121,7 @@ export default function PersonPanel({
                   {shownTimeline.length === 0 && <li className="px-7 py-5 text-base text-gris">Sin hechos registrados</li>}
                   {shownTimeline.map((e, i) => (
                     <TimelineItem
+                      photos={photosOf.get(e)}
                       key={e.edit?.id ?? e.edit?.research ?? i}
                       entry={e}
                       accentColor={accentColor}
@@ -1206,7 +1228,7 @@ export default function PersonPanel({
             {person && tab === "fuentes" && (
               <div className="px-5 py-6 sm:px-7">
                 {(() => {
-                  const fotos = !person.canReview ? [] : (person.media ?? []).filter((m) => (m.original_url?.startsWith("/api/fichas/foto?id=") || m.original_url?.startsWith("/api/tareas/imagen?id=")));
+                  const fotos = (person.media ?? []).filter((m) => m.original_url?.startsWith(FICHA_PHOTO_PREFIX));
                   if (fotos.length === 0) return null;
                   return (
                     <div className="mb-6">

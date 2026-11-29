@@ -125,6 +125,9 @@ Toda la app (inicio, fichas, cementerios, mapa, pendientes, administración, por
 - Los círculos quedan en su comuna (se corren solo lo justo para no taparse) y el nombre se acomoda debajo, al lado o arriba (`placeMarkers`). Sin líneas ni hilos que los unan: se ven como flechas. El marcador de la comuna elegida o señalada va en burdeos.
 - El encuadre viaja 450 ms hasta su destino (`useTweenBox`); al arrastrar no. La comuna entra al panel desde la derecha y la lista vuelve desde la izquierda. Con "reducir movimiento" el mapa cambia directo.
 
+**Fotos de actas:**
+- Las ve toda la familia con cuenta; quien solo lee no ve las ligadas a alguien vivo (`photoVisibleSql`). La tarjeta del árbol dice cuántas hay ("4 fotos", burdeos, bajo la silueta). En la ficha y la página de la persona cada acta va junto al hecho que documenta, con "Ver el acta"; las de sepultura con lugar van en el recuadro "Sepultada en". Se ubican por el título y el año (`photo-events.ts`); ante la duda quedan en "Otras fotos de actas".
+
 **Aplicación en toda la app:**
 - **Cabecera y barra del celular:** burdeos con texto blanco, pestaña activa adobe y borde de tejas colgando (no en el árbol flotante). Logo: fondo adobe con barra teja.
 - **Botones (`ui.tsx`):** principal teja (hover burdeos), secundario blanco con borde de tinta (hover adobe-2), enlace subrayado con hover teja. Campos con borde de tinta al enfocar. Avisos de información en adobe-2 con ícono burdeos.

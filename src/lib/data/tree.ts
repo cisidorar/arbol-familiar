@@ -1,6 +1,6 @@
 import { nameSearchPatterns } from "@/lib/name-search";
 import { viewerCanReview } from "./review";
-import { limitLiving } from "../privacy";
+import { FICHA_PHOTO_PREFIX, limitLiving, photoVisibleSql } from "../privacy";
 import { getSession } from "../auth/session";
 import { canEdit as roleCanEdit } from "../auth/roles";
 import { COMUNAS } from "../geo/places";
@@ -34,10 +34,25 @@ function yearOf(dateFrom: string | Date | null): number | null {
   return Number(dateFrom.slice(0, 4));
 }
 
+/** ¿Quien mira ve todo (puede editar)? Sin sesión, como al correr un script, se asume que no. */
+async function viewerSeesAll(): Promise<boolean> {
+  try {
+    const session = await getSession();
+    return !!session && roleCanEdit(session.role);
+  } catch {
+    return false;
+  }
+}
+
+/** Cuántas fotos de actas tiene la persona `p.id` que quien mira puede ver. */
+const photoCountSql = (canSeeAll: boolean) =>
+  `(select count(distinct m.id)::int from media_links ml join media m on m.id = ml.media_id
+      where ml.person_id = p.id and m.original_url like '${FICHA_PHOTO_PREFIX}%' and ${photoVisibleSql(canSeeAll)}) as photo_count`;
+
 /** Datos con la forma que espera family-chart: { id, data, rels }. */
 export async function getFamilyChartData(treeId: string) {
-  // Fase 2: no mostramos fotos todavía (los enlaces de MyHeritage están vencidos
-  // y no hay un endpoint que las sirva), así que ni siquiera consultamos el avatar.
+  // Sin retratos: los enlaces de MyHeritage vencieron. Sí se cuentan las fotos de actas, para marcar las tarjetas.
+  const seesAll = await viewerSeesAll();
   const showReview = await viewerCanReview();
   const { rows: persons } = await getPool().query(
     `select p.id, p.sex, p.is_living, p.parents_theory,
@@ -49,7 +64,8 @@ export async function getFamilyChartData(treeId: string) {
             (select description from events e where e.person_id = p.id and e.event_type = 'DEAT' order by e.date_from nulls last, e.id limit 1) as death_text,
             (select pl.raw_text from events e join places pl on pl.id = e.place_id
               where e.person_id = p.id and e.event_type = 'BURI' and btrim(pl.raw_text) <> ''
-              order by e.date_from nulls last, e.id limit 1) as burial_place
+              order by e.date_from nulls last, e.id limit 1) as burial_place,
+            ${photoCountSql(seesAll)}
      from persons p
      left join person_names n on n.person_id = p.id and n.is_primary
      where p.tree_id = $1`,
@@ -178,6 +194,7 @@ function cardData(p: {
   death_from: string | Date | null;
   death_text: string | null;
   burial_place?: string | null;
+  photo_count?: number;
 }, showReview = false) {
   const birthYear = yearOf(p.birth_from);
   const deathYear = yearOf(p.death_from);
@@ -199,6 +216,8 @@ function cardData(p: {
     // Dónde está sepultado (el nombre del cementerio, sin la comuna repetida ni "Chile"): la tarjeta lo muestra.
     cemetery_label: cemeteryLabel(p.burial_place),
     is_living: p.is_living,
+    // Fotos de actas que quien mira puede abrir: la tarjeta lo dice.
+    photo_count: p.photo_count ?? 0,
     // Hay un documento por revisar (marca que se prende en la ficha): se señala en la tarjeta.
     needs_review: showReview && Boolean(p.needs_review),
     // Su vínculo con sus padres es una teoría (sin acta); `theory` lo agrega getFamilyChartData para quienes están arriba.
@@ -212,6 +231,7 @@ function cardData(p: {
 
 /** La tarjeta de una sola persona, para refrescarla en el árbol después de editarla. */
 export async function getPersonCard(treeId: string, personId: string) {
+  const seesAll = await viewerSeesAll();
   const showReview = await viewerCanReview();
   const { rows } = await getPool().query(
     `select p.id, p.sex, p.is_living, p.parents_theory,
@@ -223,7 +243,8 @@ export async function getPersonCard(treeId: string, personId: string) {
             (select description from events e where e.person_id = p.id and e.event_type = 'DEAT' order by e.date_from nulls last, e.id limit 1) as death_text,
             (select pl.raw_text from events e join places pl on pl.id = e.place_id
               where e.person_id = p.id and e.event_type = 'BURI' and btrim(pl.raw_text) <> ''
-              order by e.date_from nulls last, e.id limit 1) as burial_place
+              order by e.date_from nulls last, e.id limit 1) as burial_place,
+            ${photoCountSql(seesAll)}
      from persons p
      left join person_names n on n.person_id = p.id and n.is_primary
      where p.tree_id = $1 and p.id = $2`,
@@ -370,11 +391,12 @@ export async function getPersonDetail(treeId: string, personId: string) {
     ? await getPool().query(`select name from users where id = $1`, [person.edited_by])
     : { rows: [] };
 
+  const seesAll = await viewerSeesAll();
   const { rows: media } = await getPool().query(
     `select m.id, m.original_url, m.title, m.transcription, ml.is_primary
      from media_links ml join media m on m.id = ml.media_id
-     where ml.person_id = $1
-     order by ml.is_primary desc`,
+     where ml.person_id = $1 and ${photoVisibleSql(seesAll)}
+     order by ml.is_primary desc, m.created_at, m.id`,
     [personId],
   );
 
@@ -669,15 +691,6 @@ export async function getPersonDetail(treeId: string, personId: string) {
   });
 
   // Quien solo lee no ve los datos de las personas vivas (ver privacy.ts).
-  const viewerEdits = await (async () => {
-    try {
-      const session = await getSession();
-      return !!session && roleCanEdit(session.role);
-    } catch {
-      return false;
-    }
-  })();
-
   return limitLiving({
     id: person.id,
     displayName: person.display_name,
@@ -699,7 +712,7 @@ export async function getPersonDetail(treeId: string, personId: string) {
     parents: asChild[0] ?? null,
     parentsTheory: Boolean(person.parents_theory),
     theoryNote: (person.theory_note as string | null) ?? null,
-  }, viewerEdits);
+  }, seesAll);
 }
 
 /**

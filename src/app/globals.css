@@ -834,6 +834,29 @@ div.f3 div.card-collapse:hover::before {
 /* Cinta adhesiva de la nota pegada. */
 .cinta { position: absolute; top: -0.75rem; left: 50%; width: 6rem; height: 1.5rem; background: var(--color-trigo); opacity: 0.85; transform: translateX(-50%) rotate(2deg); }
 
+/* Fotos de actas: etiqueta bajo la silueta, donde no choca con el nombre ni con los botones. */
+div.f3 div.card-photos {
+  position: absolute;
+  left: 12px;
+  bottom: 5px;
+  z-index: 2;
+  white-space: nowrap;
+  border-radius: 999px;
+  background: var(--color-burdeos);
+  color: #fff;
+  padding: 1px 7px;
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.35;
+  pointer-events: none;
+}
+
+/* Si además lleva «+N en todo el árbol» en el borde de abajo, sube para no montarse. */
+div.f3 .tiene-mas div.card-photos {
+  bottom: 12px;
+}
+
 /* «Solo mi familia»: la persona tiene familiares fuera de la vista (botón que abre el árbol completo). */
 div.f3 div.card-more {
   position: absolute;

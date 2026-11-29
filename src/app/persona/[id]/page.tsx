@@ -4,6 +4,9 @@ import { notFound } from "next/navigation";
 import SectionHeader from "@/components/SectionHeader";
 import PersonChipLink, { sexColor, yearsText, type ChipPerson } from "@/components/PersonChipLink";
 import ShareButton from "@/components/ShareButton";
+import FotosActas from "@/components/FotosActas";
+import { FICHA_PHOTO_PREFIX } from "@/lib/privacy";
+import { photosByEntry } from "@/lib/photo-events";
 import { canEdit } from "@/lib/auth/roles";
 import { requireSession } from "@/lib/auth/session";
 import { getFamilyChartData, getPersonDetail } from "@/lib/data/tree";
@@ -100,6 +103,11 @@ export default async function PersonaPage({ params }: { params: Promise<{ id: st
   const status = me.living ? "Vive" : fallecidoText(me.gender);
   // Primero los hechos con fecha; los que no la tienen van al final.
   const timeline = [...detail.timeline.filter((e) => e.year != null), ...detail.timeline.filter((e) => e.year == null)];
+  const fotos = (detail.media as { id: string; original_url: string | null; title: string | null; transcription?: string | null }[]).filter((m) =>
+    m.original_url?.startsWith(FICHA_PHOTO_PREFIX),
+  );
+  // Cada acta va junto al hecho que documenta; las que no se pueden ubicar quedan al final.
+  const placed = photosByEntry(fotos, timeline);
   const editor = canEdit(session.role);
   const color = sexColor(me.gender);
 
@@ -197,8 +205,9 @@ export default async function PersonaPage({ params }: { params: Promise<{ id: st
           </section>
         )}
 
-        {/* Línea de vida */}
-        <section className="lg:col-start-1 lg:row-span-3 lg:row-start-1" aria-label="Línea de vida">
+        {/* Línea de vida y, debajo, las fotos de sus actas */}
+        <div className="min-w-0 space-y-10 lg:col-start-1 lg:row-span-3 lg:row-start-1">
+        <section aria-label="Línea de vida">
           <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line pb-3">
             <h2 className="zb-seccion">Su vida</h2>
             <p className="zb-apoyo">{plural(timeline.length, "hecho", "hechos")}</p>
@@ -254,6 +263,11 @@ export default async function PersonaPage({ params }: { params: Promise<{ id: st
                         ))}
                       </p>
                     )}
+                    {placed.byEntry.has(i) && (
+                      <div className="print:hidden">
+                        <FotosActas fotos={placed.byEntry.get(i)!} enHecho />
+                      </div>
+                    )}
                     {e.sources.length > 0 && (
                       <ul className="mt-2 flex flex-wrap gap-2 print:hidden">
                         {e.sources.map((s, k) => (
@@ -271,6 +285,19 @@ export default async function PersonaPage({ params }: { params: Promise<{ id: st
             </ol>
           )}
         </section>
+
+        {placed.rest.length > 0 && (
+          <section aria-label="Fotos de actas" className="print:hidden">
+            <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line pb-3">
+              <h2 className="zb-seccion">{placed.rest.length < fotos.length ? "Otras fotos de actas" : "Fotos de actas"}</h2>
+              <p className="zb-apoyo">{plural(placed.rest.length, "foto", "fotos")}</p>
+            </div>
+            <div className="mt-4">
+              <FotosActas fotos={placed.rest} grande />
+            </div>
+          </section>
+        )}
+        </div>
 
         {/* Familia */}
         {(parents.length > 0 || partners.length > 0 || children.length > 0 || siblings.length > 0) && (

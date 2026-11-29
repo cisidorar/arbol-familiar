@@ -38,3 +38,15 @@ export function limitLiving<T extends Detail>(detail: T, canSeeAll: boolean): T 
   detail.familiesAsPartner = detail.familiesAsPartner.map((f) => ({ ...f, family_events: null }));
   return detail;
 }
+
+/** Dirección con la que se guardan las fotos de actas de las fichas (las sirve /api/fichas/foto). */
+export const FICHA_PHOTO_PREFIX = "/api/fichas/foto?id=";
+
+/**
+ * Condición SQL para la foto `m`: quien solo lee no ve un acta ligada a alguien vivo, aunque la mire desde la ficha
+ * de otra persona (un acta de matrimonio está en dos fichas). La usan la ficha, el árbol y la ruta que sirve la imagen.
+ */
+export const photoVisibleSql = (canSeeAll: boolean) =>
+  canSeeAll
+    ? "true"
+    : "not exists (select 1 from media_links vl join persons vp on vp.id = vl.person_id where vl.media_id = m.id and vp.is_living)";

@@ -908,6 +908,23 @@ export default function FamilyTree({ data, mainId, line = null, version, resetKe
             }
           }
 
+          // Tiene fotos de actas: se dice en la tarjeta; al tocarla, la ficha las muestra.
+          {
+            const el = this.querySelector(".card");
+            const n = Number(d.data.data.photo_count ?? 0);
+            let badge = el?.querySelector<HTMLElement>(".card-photos") ?? null;
+            if (el && n > 0) {
+              if (!badge) {
+                badge = document.createElement("div");
+                badge.className = "card-photos";
+                el.appendChild(badge);
+              }
+              badge.textContent = n === 1 ? "1 foto" : `${n} fotos`;
+            } else {
+              badge?.remove();
+            }
+          }
+
           // Teoría: arriba de un vínculo sin acta. Otro color, para no confundirlo con lo que sí está probado.
           this.querySelector(".card")?.classList.toggle("card-theory", Boolean(d.data.data.theory));
 
@@ -963,7 +980,9 @@ export default function FamilyTree({ data, mainId, line = null, version, resetKe
             cardEl.setAttribute("role", "group");
             const sexWord = d.data.data.gender === "F" ? "Mujer" : "Hombre";
             const isCenter = d.data.id === chart.store.getMainId();
-            cardEl.setAttribute("aria-label", `${d.data.data.label}, ${sexWord}${isCenter ? ", centro del árbol" : ""}. Pulsa Enter para abrir su ficha.`);
+            const photos = Number(d.data.data.photo_count ?? 0);
+            const photoWords = photos ? `, ${photos === 1 ? "1 foto" : `${photos} fotos`} de actas` : "";
+            cardEl.setAttribute("aria-label", `${d.data.data.label}, ${sexWord}${isCenter ? ", centro del árbol" : ""}${photoWords}. Pulsa Enter para abrir su ficha.`);
           }
           if (cardEl && onAddRelativeRef.current && !cardEl.querySelector(".card-add")) {
             const add = document.createElement("div");
