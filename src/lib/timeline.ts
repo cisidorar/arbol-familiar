@@ -4,7 +4,8 @@
 import type { EventForm } from "./edit";
 import { formatDateText } from "./gedcom/dates";
 
-export type TimelineSource = { title: string; url: string; quote: string | null };
+/** `url` es null en documentos que se citan sin enlace (un certificado en papel): igual se muestran. */
+export type TimelineSource = { title: string; url: string | null; quote: string | null };
 
 export type TimelineEntry = {
   /** Año que se muestra grande a la izquierda; null = sin fecha ("s/f"). */

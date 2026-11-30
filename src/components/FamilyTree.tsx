@@ -16,6 +16,7 @@ import {
   type ExpandAction,
   type Expanded,
 } from "@/lib/tree-nav";
+import { moreRelativesText } from "@/lib/plain-words";
 import { countCrossings, pathWithJumps } from "@/lib/link-jumps";
 import { allRelativesDisplayed, layoutAncestry, makeChildSort, tightenCouples, treeDimensions, type LayoutDatum } from "@/lib/tree-layout";
 
@@ -800,9 +801,9 @@ export default function FamilyTree({ data, mainId, line = null, version, resetKe
           (d: any) => escapeHtml(d.data?.cemetery_label ?? ""),
         ] as any)
         .setOnCardClick((e: Event, d: any) => {
-          // El ícono de "más familia" vive dentro de la tarjeta, así que su
-          // clic llega acá también. Lo distinguimos: el ícono solo navega,
-          // el resto de la tarjeta además abre la ficha de la persona.
+          // Los botones de la tarjeta ("Padres", "Hijos"…) viven dentro de ella,
+          // así que su clic llega acá también. Cada cosa hace una sola: los
+          // botones abren ramas y el resto de la tarjeta solo abre la ficha.
           // El "+" también vive dentro de la tarjeta: solo abre su menú.
           const addButton = (e.target as Element | null)?.closest?.(".card-add");
           if (addButton) {
@@ -835,7 +836,11 @@ export default function FamilyTree({ data, mainId, line = null, version, resetKe
             return;
           }
           const onMiniTree = Boolean((e.target as Element | null)?.closest?.(".mini-tree"));
-          if (!onMiniTree) onSelectRef.current(d.data.id);
+          if (!onMiniTree) {
+            // Leer una ficha no mueve el árbol: abrir una rama al mismo tiempo dejaba a la persona fuera de la vista.
+            onSelectRef.current(d.data.id);
+            return;
+          }
 
           const action = actionFor(d);
           const expanded = currentExpanded();
@@ -866,13 +871,13 @@ export default function FamilyTree({ data, mainId, line = null, version, resetKe
             setAnnouncement(openedText(action, d.data.data.label));
             expanded.spousesUp.add(d.data.id);
             updateKeepingInPlace(d);
-          } else if (action.kind === "siblings" && onMiniTree) {
+          } else if (action.kind === "siblings") {
             // Los otros hijos de un ancestro: aparecen al lado del hijo que
             // ya estaba en pantalla.
             setAnnouncement(openedText(action, d.data.data.label, d.data.id));
             expanded.sibs.add(action.of);
             updateKeepingInPlace(d);
-          } else if (action.kind === "recenter" && onMiniTree) {
+          } else if (action.kind === "recenter") {
             // Familia que no se puede dibujar desde este tronco (los padres
             // de un cónyuge, otra pareja, los hijos de un hermano). Solo el
             // ícono cambia el tronco; abrir una ficha nunca mueve el árbol.
@@ -962,7 +967,7 @@ export default function FamilyTree({ data, mainId, line = null, version, resetKe
               }
               more.dataset.id = d.data.id;
               const own = ownRef.current?.id === d.data.id ? ownRef.current : null;
-              more.textContent = own ? own.label : `+${n} en todo el árbol`;
+              more.textContent = own ? own.label : moreRelativesText(n);
               more.setAttribute(
                 "aria-label",
                 own ? `${own.label} de ${d.data.data.label}` : `${d.data.data.label} tiene ${n} familiares más. Ver el árbol completo`,

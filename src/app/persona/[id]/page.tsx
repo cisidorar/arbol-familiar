@@ -224,7 +224,7 @@ export default async function PersonaPage({ params }: { params: Promise<{ id: st
                         e.year == null ? "bg-adobe-2 text-base text-gris" : "bg-burdeos text-[1.25rem] text-adobe"
                       }`}
                     >
-                      {e.year ?? "s. f."}
+                      {e.year ?? "sin fecha"}
                     </p>
                     {e.yearEnd && e.yearEnd !== e.year ? <p className="mt-1 text-center text-base text-gris">a {e.yearEnd}</p> : null}
                   </div>
@@ -241,7 +241,7 @@ export default async function PersonaPage({ params }: { params: Promise<{ id: st
                       )}
                     </p>
                     <p className="zb-apoyo mt-0.5">
-                      {[e.dateText && e.dateText !== String(e.year) ? e.dateText : null, e.place, e.age != null && e.age >= 0 ? `a los ${e.age} años` : null]
+                      {[e.dateText && e.dateText !== String(e.year) ? e.dateText : null, e.place, e.age != null && e.age > 0 ? `a los ${e.age} años` : null]
                         .filter(Boolean)
                         .join(" · ")}
                     </p>
@@ -272,9 +272,13 @@ export default async function PersonaPage({ params }: { params: Promise<{ id: st
                       <ul className="mt-2 flex flex-wrap gap-2 print:hidden">
                         {e.sources.map((s, k) => (
                           <li key={k}>
-                            <a href={s.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-adobe-2 px-3.5 text-base font-bold hover:bg-white">
-                              Fuente <span aria-hidden>↗</span>
-                            </a>
+                            {s.url ? (
+                              <a href={s.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-adobe-2 px-3.5 text-base font-bold hover:bg-white">
+                                Fuente <span aria-hidden>↗</span>
+                              </a>
+                            ) : (
+                              <span className="zb-apoyo block">Fuente: {s.title} (sin enlace)</span>
+                            )}
                           </li>
                         ))}
                       </ul>

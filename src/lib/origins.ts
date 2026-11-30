@@ -65,7 +65,8 @@ const LINEAL: Record<number, [string, string]> = {
 export function relationLabel(generation: number, gender: string | undefined): string {
   const pair = LINEAL[generation];
   if (pair) return gender === "F" ? pair[1] : pair[0];
-  return `${gender === "F" ? "antepasada" : "antepasado"} de la generación ${generation}`;
+  // "generaciones atrás" cuenta desde la persona: 1 serían sus padres. Se entiende mejor que "de la generación 6".
+  return `${gender === "F" ? "antepasada" : "antepasado"} de ${generation} generaciones atrás`;
 }
 
 type PersonNode = {

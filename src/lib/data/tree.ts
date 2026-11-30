@@ -1,6 +1,8 @@
 import { nameSearchPatterns } from "@/lib/name-search";
 import { viewerCanReview } from "./review";
 import { FICHA_PHOTO_PREFIX, limitLiving, photoVisibleSql } from "../privacy";
+import type { TimelineSource } from "../timeline";
+import { uniquePlaceParts } from "../plain-words";
 import { childEventRole, childPhotosByEvent, mergeSources, onlyYear, type FactPhoto } from "../child-facts";
 import { getSession } from "../auth/session";
 import { canEdit as roleCanEdit } from "../auth/roles";
@@ -326,9 +328,8 @@ function placeInfoOf(raw: string | null, normalized: string | null, comunaCode: 
 function shownPlace(raw: string | null, normalized: string | null, comunaCode: string | null, regionCode: string | null): string | null {
   const info = placeInfoOf(raw, normalized, comunaCode, regionCode);
   if (!info) return null;
-  if (!info.comuna) return info.name || null;
-  const parts = [info.name, info.comuna, info.region].filter((x): x is string => Boolean(x));
-  return parts.filter((x, i) => parts.findIndex((y) => y.toLowerCase() === x.toLowerCase()) === i).join(", ");
+  if (!info.comuna) return uniquePlaceParts(info.name) || null;
+  return uniquePlaceParts(info.name, info.comuna, info.region);
 }
 
 type ChildRow = { id: string; name: string; sex: string | null; living: boolean };
@@ -358,7 +359,7 @@ async function reflectChildren(
   const [{ rows: sources }, { rows: people }, { rows: media }] = await Promise.all([
     pool.query(
       `select c.event_id, s.title, s.url, c.transcription as quote from citations c join sources s on s.id = c.source_id
-        where c.event_id = any($1::uuid[]) and s.url is not null order by c.created_at`,
+        where c.event_id = any($1::uuid[]) and (s.url is not null or btrim(coalesce(s.title, '')) <> '') order by c.created_at`,
       [eventIds],
     ),
     pool.query(
@@ -376,7 +377,7 @@ async function reflectChildren(
       [ids],
     ),
   ]);
-  const sourcesFor = (id: string) => sources.filter((s) => s.event_id === id).map((s) => ({ title: s.title ?? s.url, url: s.url as string, quote: s.quote as string | null }));
+  const sourcesFor = (id: string) => sources.filter((s) => s.event_id === id).map((s) => ({ title: s.title ?? s.url, url: s.url as string | null, quote: s.quote as string | null }));
   const peopleFor = (id: string) =>
     people.filter((p) => p.event_id === id).map((p) => ({ role: p.role as string, name: (p.person_id ? (p.display_name ?? p.name_text) : p.name_text) as string, personId: p.person_id as string | null }));
 
@@ -454,11 +455,11 @@ export async function getPersonDetail(treeId: string, personId: string) {
   const { rows: eventSources } = await getPool().query(
     `select c.event_id, s.title, s.url, c.transcription as quote
      from citations c join sources s on s.id = c.source_id
-     where c.event_id = any($1::uuid[]) and s.url is not null
+     where c.event_id = any($1::uuid[]) and (s.url is not null or btrim(coalesce(s.title, '')) <> '')
      order by c.created_at`,
     [ownEvents.map((e) => e.id)],
   );
-  const sourcesOf = new Map<string, { title: string; url: string; quote: string | null }[]>();
+  const sourcesOf = new Map<string, TimelineSource[]>();
   for (const r of eventSources) {
     const list = sourcesOf.get(r.event_id) ?? [];
     list.push({ title: r.title ?? r.url, url: r.url, quote: r.quote });
@@ -545,7 +546,7 @@ export async function getPersonDetail(treeId: string, personId: string) {
                                      select e3b.id from events e3b
                                      where e3b.person_id = c.id and e3b.event_type = 'BIRT'
                                      order by e3b.date_from nulls last, e3b.id limit 1
-                                   ) and s4.url is not null)
+                                   ) and (s4.url is not null or btrim(coalesce(s4.title, '')) <> ''))
                ) order by ${BIRTH_YEAR_SQL.replace("p.id", "c.id")} nulls last)
                from family_children fc
                join persons c on c.id = fc.child_id
@@ -569,7 +570,7 @@ export async function getPersonDetail(treeId: string, personId: string) {
     const { rows: familySources } = await getPool().query(
       `select c.event_id, s.title, s.url, c.transcription as quote
        from citations c join sources s on s.id = c.source_id
-       where c.event_id = any($1::uuid[]) and s.url is not null
+       where c.event_id = any($1::uuid[]) and (s.url is not null or btrim(coalesce(s.title, '')) <> '')
        order by c.created_at`,
       [familyEventIds],
     );
@@ -648,9 +649,9 @@ export async function getPersonDetail(treeId: string, personId: string) {
           date: dateForEditing(e.date_text),
           place: e.place_text ?? "",
           text: e.description ?? "",
-          sourceTitle: sourcesOf.get(e.id)?.[0]?.title ?? "",
-          sourceUrl: sourcesOf.get(e.id)?.[0]?.url ?? "",
-          sourceQuote: sourcesOf.get(e.id)?.[0]?.quote ?? "",
+          sourceTitle: sourcesOf.get(e.id)?.find((x) => x.url)?.title ?? "",
+          sourceUrl: sourcesOf.get(e.id)?.find((x) => x.url)?.url ?? "",
+          sourceQuote: sourcesOf.get(e.id)?.find((x) => x.url)?.quote ?? "",
           participants: (participantsOf.get(e.id) ?? []).map((p) => ({ role: p.role, name: p.name, personId: p.personId })),
           review: showReview ? ((e.review_kind as string | null) ?? "") : "",
           reviewNote: showReview ? ((e.review_note as string | null) ?? "") : "",
@@ -703,9 +704,9 @@ export async function getPersonDetail(treeId: string, personId: string) {
             date: dateForEditing(fe.date_text),
             place: fe.place_text ?? "",
             text: fe.description ?? "",
-            sourceTitle: sourcesOf.get(fe.id)?.[0]?.title ?? "",
-            sourceUrl: sourcesOf.get(fe.id)?.[0]?.url ?? "",
-            sourceQuote: sourcesOf.get(fe.id)?.[0]?.quote ?? "",
+            sourceTitle: sourcesOf.get(fe.id)?.find((x) => x.url)?.title ?? "",
+            sourceUrl: sourcesOf.get(fe.id)?.find((x) => x.url)?.url ?? "",
+            sourceQuote: sourcesOf.get(fe.id)?.find((x) => x.url)?.quote ?? "",
             participants: (participantsOf.get(fe.id) ?? []).map((p) => ({ role: p.role, name: p.name, personId: p.personId })),
             review: showReview ? ((fe.review_kind as string | null) ?? "") : "",
             reviewNote: showReview ? ((fe.review_note as string | null) ?? "") : "",

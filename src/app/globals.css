@@ -513,7 +513,7 @@ div.f3 div.mini-tree[data-dir="down"] {
   top: auto;
   bottom: -36px;
 }
-/* Con «+N en todo el árbol» en el borde de abajo, la pastilla baja para no montarse sobre él. */
+/* Con «Ver N familiares más» en el borde de abajo, la pastilla baja para no montarse sobre él. */
 div.f3 .tiene-mas div.mini-tree[data-dir="down"] {
   bottom: -50px;
 }
@@ -852,7 +852,7 @@ div.f3 div.card-photos {
   pointer-events: none;
 }
 
-/* Si además lleva «+N en todo el árbol» en el borde de abajo, sube para no montarse. */
+/* Si además lleva «Ver N familiares más» en el borde de abajo, sube para no montarse. */
 div.f3 .tiene-mas div.card-photos {
   bottom: 12px;
 }

@@ -141,6 +141,19 @@ Toda la app (inicio, fichas, cementerios, mapa, pendientes, administración, por
 - El parentesco ("Tu…") se calcula siempre desde quien mira, nunca desde el centro del árbol.
 - Transcripciones y explicaciones largas van plegadas ("Leer transcripción", "Leer más"). Al bajar, nombre y "Cerrar" se quedan arriba. Los botones de subir actas aparecen al tocar "Agregar actas". Una defunción sin ningún dato no se muestra.
 
+**Claridad en el árbol y las fichas:**
+- Tocar una tarjeta solo abre la ficha; las ramas se abren con sus botones.
+- Un acta cuyo título lleva una pregunta ("¿es nuestro…?") se marca "Por confirmar". Las fotos que no van junto a un hecho se muestran con su título.
+- Las fuentes sin enlace también se muestran, sin parecer un botón.
+
+**Palabras claras:**
+- "hacia 1849" y "sin fecha" (no "c." ni "s/f"), "antepasada de 6 generaciones atrás", "Ver 4 familiares más", "no está en el árbol". Los lugares no repiten partes. Arriba de la ficha va el oficio corto; el relato queda en la línea de vida. La sepultura es compacta, para que la historia se vea antes.
+
+**Fuentes, ayuda y visor:**
+- Fuentes separa las de la persona de las "De sus hijos y pareja"; las que solo dicen un sitio se llaman "Registro en FamilySearch" o "Página en …". Las fotos van una por fila con título y resumen.
+- La ayuda del árbol parte cerrada (botón "? Ayuda") y explica las marcas de las tarjetas.
+- El visor de un acta muestra "Qué dice esta acta", después "Lo que está escrito" y las notas, sobre fondo opaco.
+
 **Aplicación en toda la app:**
 - **Cabecera y barra del celular:** burdeos con texto blanco, pestaña activa adobe y borde de tejas colgando (no en el árbol flotante). Logo: fondo adobe con barra teja.
 - **Botones (`ui.tsx`):** principal teja (hover burdeos), secundario blanco con borde de tinta (hover adobe-2), enlace subrayado con hover teja. Campos con borde de tinta al enfocar. Avisos de información en adobe-2 con ícono burdeos.

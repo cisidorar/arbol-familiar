@@ -48,15 +48,15 @@ export default function TreeApp({ data, user, homeId, selfId }: { data: any[]; u
   const addTriggerRef = useRef<HTMLElement | null>(null);
   // En el teléfono la leyenda va plegada (un botón "?") para no tapar el árbol.
   const [legendOpen, setLegendOpen] = useState(false);
-  // En escritorio la leyenda está a la vista, pero tapa la esquina del árbol: se puede cerrar (y se recuerda).
-  const [legendDesktop, setLegendDesktop] = useState(true);
+  // En escritorio también parte cerrada (tapaba tarjetas): queda el botón "Ayuda", y si alguien la deja abierta se recuerda.
+  const [legendDesktop, setLegendDesktop] = useState(false);
   useEffect(() => {
     try {
       // Se lee tras montar (no en el servidor): por eso el estado se ajusta aquí.
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      if (localStorage.getItem("arbol-ayuda") === "cerrada") setLegendDesktop(false);
+      if (localStorage.getItem("arbol-ayuda") === "abierta") setLegendDesktop(true);
     } catch {
-      /* sin almacenamiento: queda abierta */
+      /* sin almacenamiento: queda cerrada */
     }
   }, []);
   const toggleLegendDesktop = (open: boolean) => {
@@ -383,7 +383,7 @@ export default function TreeApp({ data, user, homeId, selfId }: { data: any[]; u
         </div>
       </div>
       <div
-        className={`pointer-events-none absolute bottom-[calc(9.5rem+env(safe-area-inset-bottom))] left-4 z-10 max-w-[calc(100%-2rem)] flex-col gap-2 rounded-2xl border-2 border-ink bg-adobe px-4 py-3 text-base text-ink sm:bottom-4 sm:max-w-none ${legendDesktop ? "sm:flex" : "sm:hidden"} ${legendOpen ? "flex" : "hidden"}`}
+        className={`pointer-events-none absolute bottom-[calc(9.5rem+env(safe-area-inset-bottom))] left-4 z-10 max-w-[calc(100%-2rem)] flex-col gap-2 rounded-2xl border-2 border-ink bg-adobe px-4 py-3 text-base text-ink sm:bottom-4 sm:max-w-md ${legendDesktop ? "sm:flex" : "sm:hidden"} ${legendOpen ? "flex" : "hidden"}`}
       >
         <div className="flex items-center justify-between gap-4">
           <span className="font-slab text-[1.125rem] font-bold">Cómo leer el árbol</span>
@@ -413,7 +413,15 @@ export default function TreeApp({ data, user, homeId, selfId }: { data: any[]; u
           </span>
         </div>
         <div>Toca una tarjeta para abrir su ficha. «Centro» marca de quién parte el árbol.</div>
-        <div>Las pastillas («Padres», «Hijos», «Otra pareja») abren esa rama.</div>
+        <div>Los botones («Padres», «Hijos», «Otra pareja») abren esa rama.</div>
+        <div>«1 foto» o «2 fotos»: hay actas para ver en su ficha.</div>
+        <div>«Ver 4 familiares más»: tiene parientes que ahora no se muestran.</div>
+        {user.role === "admin" && (
+          <div className="flex items-center gap-2">
+            <span aria-hidden="true" className="inline-block h-5 w-7 shrink-0 rounded-md border-[3px] border-teja bg-white" />
+            Borde naranja: hay algo por revisar (solo lo ve administración).
+          </div>
+        )}
         <div className="flex items-center gap-2">
           <svg viewBox="0 0 40 6" className="h-1.5 w-10 shrink-0" aria-hidden="true">
             <line x1="1" y1="3" x2="39" y2="3" stroke="#a39986" strokeWidth="2.5" strokeDasharray="3 7" />

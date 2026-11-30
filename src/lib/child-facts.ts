@@ -34,7 +34,7 @@ export function childPhotosByEvent(events: readonly ChildEvent[], photos: readon
 /** Suma listas de fuentes sin repetir enlaces. */
 export function mergeSources(...lists: TimelineSource[][]): TimelineSource[] {
   const seen = new Map<string, TimelineSource>();
-  for (const s of lists.flat()) if (!seen.has(s.url)) seen.set(s.url, s);
+  for (const s of lists.flat()) if (!seen.has(s.url ?? s.title)) seen.set(s.url ?? s.title, s);
   return [...seen.values()];
 }
 

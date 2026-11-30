@@ -5,6 +5,8 @@ import FotosActas from "./FotosActas";
 import { FICHA_PHOTO_PREFIX } from "@/lib/privacy";
 import { photosByEntry } from "@/lib/photo-events";
 import SubirActa from "./SubirActa";
+import { splitSources } from "@/lib/source-list";
+import { shortJob, uniquePlaceParts } from "@/lib/plain-words";
 import { kindForEntry } from "@/lib/photo-title";
 import AddParticipant, { type NewParticipantPayload } from "./AddParticipant";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -12,7 +14,7 @@ import { useRouter } from "next/navigation";
 import { REVIEW_KINDS, type EventForm, type PersonForm } from "@/lib/edit";
 import { describeRelationship } from "@/lib/relationship";
 import { kinshipPhrase } from "@/lib/lineage";
-import { TOMB_UNKNOWN, cremadoText, isCremationPlace } from "@/lib/cemetery-text";
+import { cremadoText, isCremationPlace } from "@/lib/cemetery-text";
 import { buttonClass } from "./ui";
 import {
   FichaForm,
@@ -25,7 +27,7 @@ import {
 
 interface TimelineSource {
   title: string;
-  url: string;
+  url: string | null;
   quote: string | null;
 }
 
@@ -133,25 +135,41 @@ function Detail({ text }: { text: string }) {
   );
 }
 
+function SourceText({ source, context }: { source: TimelineSource; context?: string }) {
+  return (
+    <>
+      <span className="mt-0.5 shrink-0 rounded-md bg-adobe-2 px-2 py-0.5 text-base font-bold text-ink">Fuente</span>
+      <span className="min-w-0 flex-1">
+        {context && <span className="block text-base font-medium text-gris">{context}</span>}
+        {source.title}
+        {!source.url && <span className="block text-gris">Documento sin enlace en internet.</span>}
+      </span>
+    </>
+  );
+}
+
 function SourceLink({ source, context }: { source: TimelineSource; context?: string }) {
   return (
     <li>
-      <a
-        href={source.url}
-        target="_blank"
-        rel="noopener noreferrer"
-        title={source.url}
-        className="group flex max-w-full items-start gap-3 rounded-xl border-2 border-adobe-2 bg-white px-3.5 py-2.5 text-base leading-snug text-ink transition hover:border-ink"
-      >
-        <span className="mt-0.5 shrink-0 rounded-md bg-adobe-2 px-2 py-0.5 text-base font-bold text-ink">Fuente</span>
-        <span className="min-w-0 flex-1">
-          {context && <span className="block text-base font-medium text-gris">{context}</span>}
-          {source.title}
-        </span>
-        <span className="shrink-0 text-gris group-hover:text-ink" aria-hidden="true">
-          ↗
-        </span>
-      </a>
+      {source.url ? (
+        <a
+          href={source.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          title={source.url}
+          className="group flex max-w-full items-start gap-3 rounded-xl border-2 border-adobe-2 bg-white px-3.5 py-2.5 text-base leading-snug text-ink transition hover:border-ink"
+        >
+          <SourceText source={source} context={context} />
+          <span className="shrink-0 text-gris group-hover:text-ink" aria-hidden="true">
+            ↗
+          </span>
+        </a>
+      ) : (
+        // Sin enlace: se lee igual, pero no parece un botón.
+        <div className="flex max-w-full items-start gap-3 rounded-xl border-2 border-adobe-2 px-3.5 py-2.5 text-base leading-snug text-ink">
+          <SourceText source={source} context={context} />
+        </div>
+      )}
       {source.quote &&
         (source.quote.length <= LONG_QUOTE ? (
           <p className="mt-2 rounded-lg bg-adobe-2/60 px-3 py-2 text-base italic leading-relaxed text-gris">“{source.quote}”</p>
@@ -266,17 +284,15 @@ function TimelineItem({
       <div className="w-[5.5rem] shrink-0 pt-5 text-right">
         {e.year != null ? (
           <div className="font-maquina text-xl leading-none text-ink">
-            {e.approx && <span className="mr-1 font-body text-base font-normal text-gris">c.</span>}
+            {e.approx && <span className="block font-body text-base font-normal text-gris">hacia</span>}
             {e.year}
           </div>
         ) : e.kind === "OCCU" ? null : (
           // El oficio casi nunca tiene fecha: no se marca "s/f" en cada uno.
-          <div className="font-maquina text-base leading-[20px] text-gris" title="Sin fecha">
-            s/f
-          </div>
+          <div className="text-base leading-[20px] text-gris">sin fecha</div>
         )}
         {e.yearEnd != null && <div className="mt-1 font-maquina text-base leading-tight text-gris">–{e.yearEnd}</div>}
-        {e.age != null && <div className="mt-1 text-base text-gris">Edad: unos {e.age}</div>}
+        {e.age != null && e.age > 0 && <div className="mt-1 text-base text-gris">Edad: unos {e.age}</div>}
       </div>
       {/* Riel de la línea de vida: un punto por hecho, unidos por una línea. */}
       <div className="relative w-5 shrink-0" aria-hidden="true">
@@ -316,7 +332,7 @@ function TimelineItem({
               ) : (
                 <li key={pi} className="w-full text-base text-gris">
                   {part.role}: {part.name}
-                  <span className="ml-1">(sin vincular)</span>
+                  <span className="ml-1">(no está en el árbol)</span>
                   {onAddParticipant && part.id && e.edit?.id && addingParticipant !== part.id && (
                     <button
                       type="button"
@@ -351,7 +367,7 @@ function TimelineItem({
             eventId={e.edit.id}
             kind={kindForEntry(e)}
             year={e.year}
-            source={e.sources[0]?.url ?? null}
+            source={e.sources.find((s) => s.url)?.url ?? null}
             // Un matrimonio es de los dos: se ofrece dejarlo también en la otra ficha.
             partner={e.kind === "MARR" ? e.person : null}
             label={photos ? "Subir otra foto" : "Subir foto del acta"}
@@ -361,7 +377,7 @@ function TimelineItem({
         {e.sources.length > 0 && (
           <ul className="mt-3 flex flex-col items-stretch gap-2.5">
             {e.sources.map((s) => (
-              <SourceLink key={s.url} source={s} />
+              <SourceLink key={s.url ?? s.title} source={s} />
             ))}
           </ul>
         )}
@@ -381,7 +397,7 @@ function TimelineItem({
   );
 }
 
-const cleanPlace = (p: string | null | undefined) => p?.replace(/,\s*Chile$/i, "").trim() || null;
+const cleanPlace = (p: string | null | undefined) => uniquePlaceParts(p?.replace(/,\s*Chile$/i, "")) || null;
 const hasDay = (t: string | null) => !!t && /^\d{1,2}\b/.test(t.trim());
 /** Dos líneas para un dato de la ficha: la fecha exacta arriba si se sabe; si no, el lugar arriba y la fecha debajo. */
 function factLines(e?: TimelineEntry | null): { main: string; sub: string | null } | null {
@@ -813,7 +829,7 @@ export default function PersonPanel({
   const parentIds: string[] = meRels?.parents ?? [];
   // De mayor a menor; sin año conocido, al final.
   const childIds: string[] = [...((meRels?.children ?? []) as string[])].sort((a, b) => (byId.get(a)?.data?.birth_year ?? 9999) - (byId.get(b)?.data?.birth_year ?? 9999));
-  const jobs = (person?.timeline ?? []).filter((t) => t.kind === "OCCU" && !t.person).map((t) => t.title);
+  const jobs = (person?.timeline ?? []).filter((t) => t.kind === "OCCU" && !t.person).map((t) => shortJob(t.title));
   const birthFact = factLines(own("BIRT"));
   const deathFact = person && !person.isLiving ? factLines(own("DEAT")) : null;
   // Una pareja puede tener hijos sin haberse casado: esas uniones se marcan como
@@ -852,18 +868,8 @@ export default function PersonPanel({
     else if (burialCard && !visibleTimeline.includes(entry)) burialPhotos.push(...list);
     else otherPhotos.push(...list);
   }
-  const sourcesAll = (() => {
-    const seen = new Set<string>();
-    const list: { source: TimelineSource; context: string }[] = [];
-    for (const e of person?.timeline ?? []) {
-      for (const src of e.sources) {
-        if (seen.has(src.url)) continue;
-        seen.add(src.url);
-        list.push({ source: src, context: [e.tag ?? e.title.replace(/[.:]$/, ""), e.year].filter(Boolean).join(" · ") });
-      }
-    }
-    return list;
-  })();
+  const sources = splitSources(person?.timeline ?? []);
+  const sourcesCount = sources.own.length + sources.family.length;
   const familyCount = parentIds.length + spouseIds.length + childIds.length;
 
   const personCard = (id: string, sub: string | null) => {
@@ -1017,7 +1023,7 @@ export default function PersonPanel({
             </div>
 
             {person && (
-              <div className="space-y-3 px-5 pb-4 pt-3 sm:space-y-4 sm:pb-5 sm:pt-5 sm:px-7">
+              <div className="space-y-3 px-5 pb-3 pt-3 sm:px-7">
                 {/* Sepultura */}
                 {!person.isLiving &&
                   (isCremationPlace(site) ? (
@@ -1027,13 +1033,9 @@ export default function PersonPanel({
                       <p className="mt-1 text-base text-gris">No hay tumba que visitar.</p>
                     </div>
                   ) : site ? (
-                    <div className="flex flex-wrap items-center gap-4 rounded-2xl border-2 border-adobe-2 bg-white px-5 py-4">
-                      <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-burdeos/10 text-burdeos" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="h-6 w-6">
-                          <path d="M7 21V9a5 5 0 0 1 10 0v12" /><path d="M4 21h16" /><path d="M12 8v5M9.75 10.25h4.5" />
-                        </svg>
-                      </span>
-                      <div className="min-w-0 flex-1 basis-48">
+                    // Compacta: lo que importa es dónde descansa y cómo llegar; así la historia se ve antes.
+                    <div className="flex flex-wrap items-start gap-x-4 rounded-2xl border-2 border-adobe-2 bg-white px-4 py-3">
+                      <div className="min-w-0 flex-1">
                         <p className="text-base text-gris">{fem ? "Sepultada en" : person.sex === "M" ? "Sepultado en" : "Sepultura"}</p>
                         <p className="font-slab text-xl font-bold leading-snug text-ink">{site}</p>
                         {where ? <p className="text-base text-gris">{where}</p> : canEdit ? (
@@ -1041,25 +1043,29 @@ export default function PersonPanel({
                             Falta la comuna: tócalo para anotarla
                           </button>
                         ) : null}
-                        <p className="mt-0.5 text-base">
+                        <p className="text-base">
                           <span className="font-bold">Tumba: </span>
-                          {tomb ? <span className="font-bold">{tomb}</span> : <span className="text-gris">{TOMB_UNKNOWN}</span>}
+                          {tomb ? <span className="font-bold">{tomb}</span> : <span className="text-gris">aún no sabemos en qué parte.</span>}
                         </p>
-                        {!fromGuide && (
-                          <a href={`/cementerios?p=${person.id}`} className="mt-1 inline-flex min-h-11 items-center font-bold text-ink underline decoration-2 underline-offset-4 hover:text-teja">
-                            Ver en la guía de cementerios
-                          </a>
-                        )}
                       </div>
-                      {where && (
-                        <a
-                          href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent([site, info?.comuna, "Chile"].filter(Boolean).join(", "))}`}
-                          target="_blank"
-                          rel="noreferrer"
-                          className={buttonClass("secundario", "shrink-0")}
-                        >
-                          Cómo llegar <span aria-hidden="true">↗</span>
-                        </a>
+                      {(where || !fromGuide) && (
+                        <div className="flex flex-col items-start sm:items-end">
+                          {where && (
+                            <a
+                              href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent([site, info?.comuna, "Chile"].filter(Boolean).join(", "))}`}
+                              target="_blank"
+                              rel="noreferrer"
+                              className={buttonClass("secundario", "shrink-0 !min-h-11 !px-4 !py-1 !text-base")}
+                            >
+                              Cómo llegar <span aria-hidden="true">↗</span>
+                            </a>
+                          )}
+                          {!fromGuide && (
+                            <a href={`/cementerios?p=${person.id}`} className="inline-flex min-h-11 items-center text-base font-bold text-ink underline decoration-2 underline-offset-4 hover:text-teja">
+                              Ver en la guía
+                            </a>
+                          )}
+                        </div>
                       )}
                       {person.canReview && addingPhotos && burial?.edit?.id && (
                         <div className="basis-full">
@@ -1068,7 +1074,7 @@ export default function PersonPanel({
                             eventId={burial.edit.id}
                             kind="sepultura"
                             year={burial.year}
-                            source={burial.sources[0]?.url ?? null}
+                            source={burial.sources.find((s) => s.url)?.url ?? null}
                             label="Subir foto de la sepultura"
                             onSaved={reloadPhotos}
                           />
@@ -1161,7 +1167,7 @@ export default function PersonPanel({
             {/* Pestañas */}
             {person && (
               <div role="tablist" className={`${compact ? "top-14" : "top-0"} sticky z-10 mt-1 flex gap-1 overflow-x-auto border-b-2 border-adobe-2 bg-adobe px-4 sm:px-6`}>
-                {([["vida", "Línea de vida", visibleTimeline.length], ["familia", "Familia", familyCount], ["fuentes", "Fuentes", sourcesAll.length]] as const).map(([key, label, n]) => (
+                {([["vida", "Línea de vida", visibleTimeline.length], ["familia", "Familia", familyCount], ["fuentes", "Fuentes", sourcesCount]] as const).map(([key, label, n]) => (
                   <button
                     key={key}
                     role="tab"
@@ -1194,15 +1200,7 @@ export default function PersonPanel({
                 {otherPhotos.length > 0 && (
                   <div className="border-b-2 border-adobe-2 px-5 py-4 sm:px-7">
                     <p className="text-base font-bold uppercase tracking-wide text-gris">{otherPhotos.length < actas.length ? "Otras fotos de actas" : "Fotos de actas"}</p>
-                    <FotosActas fotos={otherPhotos} />
-                  </div>
-                )}
-                {person.canReview && (
-                  <div className="flex flex-wrap items-center gap-x-3 px-5 pt-4 sm:px-7">
-                    <button type="button" aria-pressed={addingPhotos} onClick={() => setAddingPhotos((v) => !v)} className={buttonClass("secundario", "!min-h-11 !px-4 !py-1 !text-base")}>
-                      {addingPhotos ? "Terminar de agregar" : "Agregar actas"}
-                    </button>
-                    {addingPhotos && <p className="text-base text-gris">Toca «Subir foto» en el hecho que corresponda.</p>}
+                    <FotosActas fotos={otherPhotos} conTitulo />
                   </div>
                 )}
                 {person.canReview && addingPhotos && (
@@ -1210,7 +1208,7 @@ export default function PersonPanel({
                     <SubirActa person={{ id: person.id, name: person.displayName }} label="Subir un acta que no es de un hecho de la lista" onSaved={reloadPhotos} />
                   </div>
                 )}
-                <div className="flex flex-wrap items-center justify-between gap-3 px-5 pb-1 pt-5 sm:px-7">
+                <div className="flex flex-wrap items-center justify-between gap-3 px-5 pb-1 pt-3 sm:px-7">
                   <p className="text-base text-gris">
                     {visibleTimeline.length === 1 ? "1 hecho" : `${visibleTimeline.length} hechos`}
                     {familyFacts > 0 && <> · {ownCount} suyos y {familyFacts} de su familia</>}
@@ -1222,6 +1220,15 @@ export default function PersonPanel({
                     </label>
                   )}
                 </div>
+                {/* Para administración, después del conteo: no empuja la historia hacia abajo. */}
+                {person.canReview && (
+                  <div className="flex flex-wrap items-center gap-x-3 px-5 pt-1 sm:px-7">
+                    <button type="button" aria-pressed={addingPhotos} onClick={() => setAddingPhotos((v) => !v)} className="min-h-11 text-base font-bold text-ink underline decoration-2 underline-offset-4 hover:text-teja">
+                      {addingPhotos ? "Terminar de agregar actas" : "Agregar actas"}
+                    </button>
+                    {addingPhotos && <p className="text-base text-gris">Toca «Subir foto» en el hecho que corresponda.</p>}
+                  </div>
+                )}
                 <ul className="pb-2 pt-3">
                   {shownTimeline.length === 0 && <li className="px-7 py-5 text-base text-gris">Sin hechos registrados</li>}
                   {shownTimeline.map((e, i) => (
@@ -1339,18 +1346,30 @@ export default function PersonPanel({
                   return (
                     <div className="mb-6">
                       <h3 className="mb-3 text-base font-bold text-ink">Fotos de actas y documentos</h3>
-                      <FotosActas fotos={fotos} grande />
+                      <FotosActas fotos={fotos} conTitulo />
                     </div>
                   );
                 })()}
-                {sourcesAll.length === 0 ? (
+                {sourcesCount === 0 ? (
                   <p className="text-base text-gris">Sin fuentes registradas todavía.</p>
                 ) : (
-                  <ul className="space-y-4">
-                    {sourcesAll.map(({ source, context }) => (
-                      <SourceLink key={source.url} source={source} context={context} />
-                    ))}
-                  </ul>
+                  <div className="space-y-6">
+                    {([
+                      [sources.family.length ? "De su propia vida" : null, sources.own],
+                      ["De sus hijos y pareja", sources.family],
+                    ] as const).map(([titulo, list]) =>
+                      list.length ? (
+                        <section key={titulo ?? "suyas"}>
+                          {titulo && <h3 className="mb-3 text-base font-bold uppercase tracking-wide text-gris">{titulo}</h3>}
+                          <ul className="space-y-4">
+                            {list.map(({ source, context }) => (
+                              <SourceLink key={source.url ?? source.title} source={source} context={context} />
+                            ))}
+                          </ul>
+                        </section>
+                      ) : null,
+                    )}
+                  </div>
                 )}
               </div>
             )}
