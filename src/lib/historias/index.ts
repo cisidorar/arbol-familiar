@@ -2,6 +2,7 @@
 // Las que están "pronto" se anuncian en Inicio para que se vea que la colección crece.
 
 import { JUANA } from "./juana";
+import { LUIS_HUMBERTO } from "./luis-humberto";
 import type { Historia } from "./tipos";
 
 export type { Historia } from "./tipos";
@@ -21,7 +22,7 @@ const pronto = (slug: string, id: string, nombre: string, completo: string, luga
 /** En el orden en que se muestran: las parejas juntas. */
 export const HISTORIAS: Historia[] = [
   JUANA,
-  pronto("luis-humberto", "d4d9d473-6613-419b-bc2a-09448137953a", "Luis Humberto", "Luis Humberto Erasmo Balcázar González", "Buin y Paine"),
+  LUIS_HUMBERTO,
   pronto("rosa-elvira", "43c9927e-9d34-441b-bec1-408fd316b484", "Rosa Elvira", "Rosa Elvira Canelo", "Viña del Mar y Valparaíso"),
   pronto("manuel-jesus", "b9392762-98c4-41cf-a8c4-5ecd47ceb54b", "Manuel Jesús", "Manuel Jesús Zamora Galdamez", "Aconcagua"),
 ];

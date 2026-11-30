@@ -89,7 +89,7 @@ export default function ActaViva({
               style={{ transform: `translate(${vista.x}px, ${vista.y}px) scale(${vista.scale})` }}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={src} alt={descripcion} width={imagen.width} height={imagen.height} className="block h-auto w-full select-none" onError={() => setRota(true)} />
+              <img src={src} alt={descripcion} width={imagen.width} height={imagen.height} className={`block h-auto w-full select-none ${lamina.aclarar ? "brightness-125 contrast-150" : ""}`} onError={() => setRota(true)} />
               {actual && (
                 <span
                   key={actual.clave}

@@ -13,7 +13,13 @@ export const RESPALDOS: Record<Respaldo, { nombre: string; explica: string }> = 
 
 export type Detalle = { clave: string; boton: string; texto: string; escrito: string; zona: Region };
 /** Una imagen que se puede mirar de cerca por partes. */
-export type Lamina = { imagen: Size; descripcion: string; detalles: Detalle[] };
+export type Lamina = {
+  imagen: Size;
+  descripcion: string;
+  detalles: Detalle[];
+  /** Foto oscura o de tinta tenue: se muestra con más contraste (la original se abre aparte, sin cambios). */
+  aclarar?: boolean;
+};
 export type Acta = Lamina & { fotoId: string };
 /** Un mapa de época, guardado en public/. `aviso` dice qué no prueba; `fuente` enlaza su ficha. */
 export type Mapa = Lamina & { src: string; aviso: string; fuente: { nombre: string; url: string } };
@@ -28,6 +34,8 @@ export type Capitulo = {
   relato: { texto: string; respaldo?: Respaldo }[];
   acta?: Acta;
   mapa?: Mapa;
+  /** Una segunda imagen con su propio relato, más abajo (otro hecho del mismo año, o el lugar). */
+  ademas?: { titulo: string; texto: { texto: string; respaldo?: Respaldo }[]; acta?: Acta; mapa?: Mapa };
   /** Dos datos que no pueden ser ciertos a la vez, lado a lado. */
   noCalza?: { pregunta: string; datos: { anio: string; texto: string }[]; cierre: string };
   contexto?: Contexto[];

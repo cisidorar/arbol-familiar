@@ -1,0 +1,220 @@
+// "La historia de Luis Humberto", contada desde él hacia atrás. Borrador aprobado el 30 nov 2026. Los textos se
+// escriben y revisan a mano: cada frase dice de dónde viene. Las zonas de las actas y del mapa se marcaron a mano
+// sobre cada imagen, en fracciones de su ancho y alto. Las lecturas de las actas falta que las revise una persona.
+
+import type { Capitulo, Historia, Mapa } from "./tipos";
+
+const PERSONAS = {
+  luis: "d4d9d473-6613-419b-bc2a-09448137953a",
+  juan: "02a016d7-a102-4c2a-9142-ee76f6f07b9f",
+  clorinda: "89e1d10a-21df-405e-a317-2558c65d86e2",
+  isidoro: "37fc30ed-bfc3-4456-b489-82bfc3c36483",
+};
+
+const luis = { id: PERSONAS.luis, nombre: "Luis Humberto" };
+
+const MAPA_HUELQUEN: Mapa = {
+  src: "/historias/huelquen-1931.jpg",
+  imagen: { width: 2200, height: 2318 },
+  descripcion: "Carta «Huelquén» de 1931: los campos y caminos de Culitrín, El Escorial y Chada, y el estero del Escorial",
+  aviso: "La carta es de 1931, casi 30 años después de ese matrimonio: el lugar pudo haber cambiado. No muestra en qué casa vivía la familia.",
+  fuente: {
+    nombre: "Instituto Geográfico Militar, Biblioteca Nacional Digital (dominio público)",
+    url: "https://www.bibliotecanacionaldigital.gob.cl/bnd/631/w3-article-154923.html",
+  },
+  detalles: [
+    { clave: "escorial", boton: "El Escorial", texto: "Los novios declararon que vivían en El Escorial. En la carta está junto al estero del mismo nombre.", escrito: "El Escorial", zona: { x: 0.44, y: 0.5, w: 0.27, h: 0.105 } },
+    { clave: "culitrin", boton: "Culitrín", texto: "En Culitrín nació Luis Humberto en 1913 y murió Clorinda en 1915.", escrito: "Culitrín", zona: { x: 0.34, y: 0.615, w: 0.18, h: 0.085 } },
+    { clave: "chada", boton: "Chada", texto: "Junto a El Escorial, el acta del matrimonio parece nombrar también a Chada.", escrito: "Chada", zona: { x: 0.15, y: 0.68, w: 0.23, h: 0.1 } },
+  ],
+};
+
+/** De lo más reciente a lo más antiguo: así se lee. */
+const CAPITULOS: Capitulo[] = [
+  {
+    anio: "1999",
+    titulo: "Ochenta y cinco años",
+    persona: luis,
+    relato: [
+      { texto: "Luis Humberto Erasmo Balcázar González murió en Santiago el 29 de octubre de 1999. Tenía 85 años.", respaldo: "sin-fuente" },
+      { texto: "En el árbol figura sepultado en el Cementerio Parque Santiago.", respaldo: "sin-fuente" },
+      { texto: "Había nacido en el campo, cerca de Paine, y no alcanzó a conocer a su papá. Para saber qué pasó, vamos hacia atrás." },
+    ],
+  },
+  {
+    anio: "1936",
+    titulo: "Se casa con Juana",
+    persona: luis,
+    otra: "juana",
+    relato: [
+      { texto: "El 7 de marzo de 1936, a las diez y media, Luis Humberto se casó con Juana del Carmen Barroso Ruz en la circunscripción Portales, en Santiago. Él tenía 22 años y ella, 25.", respaldo: "acta" },
+      { texto: "Ella también venía del campo: había nacido en Romeral, cerca de Curicó." },
+    ],
+  },
+  {
+    anio: "1915",
+    titulo: "Queda sin mamá",
+    persona: { id: PERSONAS.clorinda, nombre: "Clorinda" },
+    relato: [
+      { texto: "Clorinda González Quinteros, la mamá de Luis Humberto, murió de pulmonía en Culitrín el 22 de marzo de 1915, a las tres de la tarde. La sepultaron en el cementerio parroquial de Buin.", respaldo: "acta" },
+      { texto: "Avisó al registro un pariente de apellido González, que parece ser su hermano Isaías.", respaldo: "confirmar" },
+      { texto: "Luis Humberto tenía un año y tres meses. Todavía no sabemos quién lo crio." },
+    ],
+    acta: {
+      fotoId: "98ff7b56-7fd4-4fbf-aaf9-7b52f1d62706",
+      imagen: { width: 2000, height: 1439 },
+      aclarar: true,
+      descripcion: "Libro de defunciones de Paine, 1915, con la inscripción de Clorinda González, en tinta muy tenue",
+      detalles: [
+        { clave: "nombre", boton: "Su nombre", texto: "La anotaron como Clorinda González i Quinteros, viuda de Juan Balcázar.", escrito: "González i Quinteros, Clorinda. Viuda de Juan Balcázar", zona: { x: 0.158, y: 0.52, w: 0.105, h: 0.108 } },
+        { clave: "causa", boton: "Cuándo y de qué", texto: "El 22 de marzo a las tres de la tarde, en Culitrín, de pulmonía.", escrito: "Marzo veintidós… a las tres de la tarde. Culitrín. Pulmonía", zona: { x: 0.25, y: 0.515, w: 0.085, h: 0.11 } },
+        { clave: "aviso", boton: "Quién avisó", texto: "Un hombre de apellido González, de 27 años. Ni él ni los testigos sabían firmar.", escrito: "…González, veintisiete años", zona: { x: 0.328, y: 0.515, w: 0.09, h: 0.092 } },
+      ],
+    },
+  },
+  {
+    anio: "1913",
+    titulo: "El año más duro",
+    persona: luis,
+    relato: [
+      { texto: "Luis Humberto nació en Culitrín el 16 de diciembre de 1913, a las doce del día. Su papá había muerto en agosto.", respaldo: "acta" },
+      { texto: "Lo inscribió Manuel Jesús Quinteros. El acta dice que estuvo presente en el nacimiento.", respaldo: "acta" },
+      { texto: "Según el árbol, era el marido de una hermana de Clorinda. Dos días antes habían tenido mellizos, y él inscribió a los tres el mismo día." },
+      { texto: "Antes, en febrero, había nacido en Culitrín su hermana María Verenice, que vivió un día.", respaldo: "sin-fuente" },
+    ],
+    acta: {
+      fotoId: "0c182fe3-77ed-4adf-9081-0005bafe839a",
+      imagen: { width: 2000, height: 1367 },
+      descripcion: "Libro de nacimientos de Paine con la inscripción de Luis Humberto Balcázar González, escrita a mano",
+      detalles: [
+        { clave: "nombre", boton: "Su nombre", texto: "Así quedó inscrito, con los apellidos de su papá y de su mamá.", escrito: "Balcázar González Luis Humberto Erasmo", zona: { x: 0.2, y: 0.585, w: 0.205, h: 0.08 } },
+        { clave: "dia", boton: "El día y la hora", texto: "El 16 de diciembre de 1913, a las doce del día, en Culitrín.", escrito: "Diezisiseis de diciembre de mil novecientos trece, a las doce del día. Culitrín", zona: { x: 0.2, y: 0.665, w: 0.205, h: 0.2 } },
+        { clave: "padres", boton: "Sus padres", texto: "Juan Balcázar y Clorinda González. La inscripción no dice que Juan hubiera muerto.", escrito: "Juan Balcázar… Clorinda González de Balcázar", zona: { x: 0.408, y: 0.58, w: 0.165, h: 0.33 } },
+        { clave: "presente", boton: "Quién lo inscribió", texto: "Manuel Jesús Quinteros, de 29 años, comerciante. No firmó porque no sabía.", escrito: "El compareciente no firmó por no saber. Estuvo presente al nacimiento", zona: { x: 0.575, y: 0.578, w: 0.375, h: 0.2 } },
+      ],
+    },
+    ademas: {
+      titulo: "Cuatro meses antes: muere su papá",
+      texto: [
+        { texto: "Juan Balcázar Araya murió de neumonía en Santiago el 27 de agosto de 1913, a las cuatro y media de la tarde. El acta le da 45 años y lo dice natural de Buin.", respaldo: "acta" },
+        { texto: "Al día siguiente se pagaron 160 pesos por un nicho perpetuo en el Cementerio Católico Parroquial.", respaldo: "acta" },
+      ],
+      acta: {
+        fotoId: "bed6963e-0918-470e-ac75-0ca9d27bc1c2",
+        imagen: { width: 2000, height: 583 },
+        descripcion: "Inscripción de la defunción de Juan Balcázar Araya, 1913, escrita a mano",
+        detalles: [
+          { clave: "nombre", boton: "Su nombre", texto: "Juan Balcázar Araya, chileno, natural de Buin.", escrito: "Balcazar Araya Juan… natural de Buin", zona: { x: 0.19, y: 0.07, w: 0.22, h: 0.37 } },
+          { clave: "casa", boton: "Dónde vivía", texto: "Anotaron su casa en Santiago. Como lugar de la muerte dice «el indicado».", escrito: "Eleuterio Ramírez setecientos sesenta i cuatro", zona: { x: 0.19, y: 0.69, w: 0.22, h: 0.14 } },
+          { clave: "causa", boton: "Cuándo y de qué", texto: "El 27 de agosto, de neumonía.", escrito: "Agosto veintisiete de mil novecientos trece… neumonía", zona: { x: 0.405, y: 0.03, w: 0.175, h: 0.63 } },
+          { clave: "padres", boton: "Sus padres", texto: "Isidro Balcázar y Pabla Araya. A su historia llegamos más atrás.", escrito: "Isidro Balcazar. Pabla Araya", zona: { x: 0.19, y: 0.82, w: 0.22, h: 0.17 } },
+        ],
+      },
+    },
+    contexto: [
+      {
+        texto: "En los primeros quince años del siglo XX, en Chile casi 300 de cada 1.000 niños morían antes de cumplir un año. Es una cifra del país: no dice de qué murieron las niñas de esta familia.",
+        fuentes: [{ nombre: "Mortalidad infantil, Memoria Chilena", url: "https://www.memoriachilena.gob.cl/602/w3-article-93237.html" }],
+      },
+    ],
+  },
+  {
+    anio: "1902",
+    titulo: "Juan y Clorinda se casan por el civil",
+    persona: { id: PERSONAS.juan, nombre: "Juan" },
+    relato: [
+      { texto: "El 19 de febrero de 1902, a las doce y media, Juan Balcázar y Clorinda González se casaron ante el oficial civil. Él declaró 30 años y ella, 23.", respaldo: "acta" },
+      { texto: "Ya se habían casado por la iglesia en Buin, el 27 de diciembre de 1897.", respaldo: "sin-fuente" },
+      { texto: "En el árbol, antes de Luis tuvieron tres niñas que murieron siendo guaguas: Margarita en 1901, Estervina en 1906 y María Verenice en 1913.", respaldo: "sin-fuente" },
+    ],
+    acta: {
+      fotoId: "cc4848d6-a0a6-4936-a50f-95b71f394098",
+      imagen: { width: 2000, height: 644 },
+      aclarar: true,
+      descripcion: "Acta civil del matrimonio de Juan Balcázar y Clorinda González, 1902, en tinta tenue",
+      detalles: [
+        { clave: "fecha", boton: "El día", texto: "Febrero 19 de 1902, a las doce y media.", escrito: "Febrero diez y nueve de mil novecientos dos, a las doce y media", zona: { x: 0.09, y: 0.02, w: 0.085, h: 0.5 } },
+        { clave: "edades", boton: "Sus edades", texto: "Él, 30 años, empleado. Ella, 23, sin oficio anotado. Los dos solteros.", escrito: "Treinta años… Veinte y tres años", zona: { x: 0.178, y: 0.03, w: 0.215, h: 0.83 } },
+        { clave: "padres", boton: "Padres y casa", texto: "Los padres de los dos, y la residencia: El Escorial.", escrito: "…Pabla Araya… Francisco González, Carlota Quintero. Escorial", zona: { x: 0.395, y: 0.04, w: 0.31, h: 0.52 } },
+      ],
+    },
+    ademas: {
+      titulo: "Dónde vivían",
+      texto: [{ texto: "Las actas de la familia nombran tres lugares vecinos: El Escorial, Culitrín y Chada. Los tres aparecen en una misma carta de 1931.", respaldo: "acta" }],
+      mapa: MAPA_HUELQUEN,
+    },
+  },
+  {
+    anio: "1900",
+    titulo: "La firma de Juan",
+    persona: { id: PERSONAS.juan, nombre: "Juan" },
+    relato: [
+      { texto: "El 24 de octubre de 1900, Isidoro Balcázar Bravo, el abuelo paterno de Luis, murió de cólico en El Escorial.", respaldo: "acta" },
+      { texto: "Fue a avisar Juan Balcázar, empleado, de 28 años, que vivía en El Escorial. Y firmó el acta.", respaldo: "acta" },
+      { texto: "Por el nombre, la edad y la casa, sería el papá de Luis Humberto. Si lo es, esta es su firma, escrita 13 años antes de que su hijo naciera.", respaldo: "confirmar" },
+    ],
+    acta: {
+      fotoId: "3410e2dd-9082-4971-9000-561866249e50",
+      imagen: { width: 2000, height: 1435 },
+      descripcion: "Libro de defunciones de Buin, 1900, con la inscripción de Isidoro Balcázar y la firma de Juan Balcázar",
+      detalles: [
+        { clave: "firma", boton: "La firma", texto: "La firma de Juan Balcázar.", escrito: "Juan Balcázar", zona: { x: 0.732, y: 0.632, w: 0.23, h: 0.06 } },
+        { clave: "avisa", boton: "Quién avisó", texto: "Juan Balcázar, de 28 años, empleado, domiciliado en El Escorial.", escrito: "Juan Balcazar. Veintiocho años. Empleado. Escorial", zona: { x: 0.555, y: 0.59, w: 0.175, h: 0.2 } },
+        { clave: "isidoro", boton: "Isidoro", texto: "El acta le da 90 años, pero otros documentos hacen pensar que tenía unos 71.", escrito: "Balcazar Bravo Isidoro… Noventa años… Casado con Pabla Araya", zona: { x: 0.17, y: 0.585, w: 0.215, h: 0.17 } },
+        { clave: "lugar", boton: "Dónde y de qué", texto: "Murió en El Escorial, de cólico.", escrito: "Veinticuatro de Octubre de mil novecientos… Escorial. Cólico", zona: { x: 0.385, y: 0.59, w: 0.175, h: 0.22 } },
+      ],
+    },
+  },
+  {
+    anio: "1849",
+    titulo: "Los abuelos: Isidoro y «Paula»",
+    persona: { id: PERSONAS.isidoro, nombre: "Isidoro" },
+    relato: [
+      { texto: "El 5 de marzo de 1849, en la parroquia de Maipú, se casaron Isidoro Balcázar y Pabla Araya, que el libro llama Paula.", respaldo: "acta" },
+      { texto: "Él era gañán, es decir, peón de campo; tenía 20 años y era hijo de Gregorio Balcázar y Dominga Bravo. Ella tenía 23 y era hija de Anastacia Araya.", respaldo: "acta" },
+    ],
+    acta: {
+      fotoId: "d7cc9813-2839-489f-ab7b-cd7dd8cd66d1",
+      imagen: { width: 2000, height: 1481 },
+      descripcion: "Libro de matrimonios de la parroquia de Maipú, 1849, escrito a mano",
+      detalles: [
+        { clave: "apunte", boton: "Su anotación", texto: "Entre los matrimonios de esos días está el de ellos.", escrito: "Ysidoro Valcasa con Paula Araya. Gañan", zona: { x: 0.505, y: 0.272, w: 0.46, h: 0.315 } },
+        { clave: "dia", boton: "El día", texto: "El 5 de marzo de 1849, en la iglesia parroquial de Maipú.", escrito: "En esta Yg.ª parroquial de Maipú á cinco de Marzo de mil ochocientos cuarenta y nueve", zona: { x: 0.603, y: 0.272, w: 0.36, h: 0.065 } },
+        { clave: "novios", boton: "Quiénes eran", texto: "Él, hijo de Gregorio y Dominga. Ella, hija de Anastacia Araya.", escrito: "…legítimo de Gregorio Valcasa, y de Dominga Bravo… hija natural de Anastacia Araya", zona: { x: 0.603, y: 0.41, w: 0.36, h: 0.14 } },
+        { clave: "margen", boton: "La nota al margen", texto: "Anota que el 23 de abril recibieron las velaciones, la bendición de la iglesia que completaba el matrimonio.", escrito: "Se velaron p.r el mismo Reyes el 23 de Abril de 1849", zona: { x: 0.505, y: 0.355, w: 0.098, h: 0.062 } },
+      ],
+    },
+  },
+];
+
+export const LUIS_HUMBERTO: Historia = {
+  slug: "luis-humberto",
+  estado: "lista",
+  persona: { id: PERSONAS.luis, nombre: "Luis Humberto", completo: "Luis Humberto Erasmo Balcázar González" },
+  lugar: "Buin y Paine",
+  pregunta: "¿Quién fue el papá que Luis Humberto no conoció?",
+  bajada: "Luis Humberto Balcázar González nació en el campo, cerca de Paine, cuatro meses después de morir su papá. Su historia se cuenta hacia atrás, con las actas de su familia.",
+  tarjeta: { src: "/historias/huelquen-1931-tarjeta.jpg", alt: "Culitrín y El Escorial en una carta de 1931" },
+  capitulos: CAPITULOS,
+  // Las fechas tal como estaban en las fichas cuando se escribió (30 nov 2026).
+  datos: [
+    { personaId: PERSONAS.luis, hecho: "BIRT", fecha: "1913-12-16", que: "Nacimiento de Luis Humberto" },
+    { personaId: PERSONAS.luis, hecho: "MARR", fecha: "1936-03-07", que: "Matrimonio de Luis Humberto" },
+    { personaId: PERSONAS.luis, hecho: "DEAT", fecha: "1999-10-29", que: "Muerte de Luis Humberto" },
+    { personaId: PERSONAS.clorinda, hecho: "DEAT", fecha: "1915-03-22", que: "Muerte de Clorinda" },
+    { personaId: PERSONAS.juan, hecho: "DEAT", fecha: "1913-08-27", que: "Muerte de Juan" },
+    { personaId: PERSONAS.juan, hecho: "MARR", fecha: "1897-12-27", que: "Matrimonio religioso de Juan y Clorinda" },
+    { personaId: PERSONAS.isidoro, hecho: "DEAT", fecha: "1900-10-24", que: "Muerte de Isidoro" },
+    { personaId: PERSONAS.isidoro, hecho: "MARR", fecha: "1849-03-05", que: "Matrimonio de Isidoro y Pabla" },
+  ],
+  final: {
+    intro: "Todavía no sabemos quién crio a Luis Humberto, ni cuándo se fue a Santiago. Cualquier recuerdo, foto o papel puede ayudar.",
+    preguntas: [
+      "¿Quién crio a Luis Humberto? ¿Se habló alguna vez de unos tíos de apellido Quinteros?",
+      "¿Él hablaba de sus papás? ¿Contaba que no conoció a su papá?",
+      "¿Escuchaste qué hacía Juan Balcázar en Santiago en 1913?",
+      "¿Cuándo llegó Luis Humberto a Santiago, en qué trabajó y cómo conoció a Juana?",
+      "¿Hay fotos, cartas o certificados de Luis, o de su familia de Buin y Paine?",
+    ],
+  },
+};

@@ -12,7 +12,7 @@ describe("zoomFor", () => {
   });
 
   it("cada zona de cada acta queda completa dentro del marco, en computador y en teléfono", () => {
-    for (const lamina of HISTORIAS.flatMap((h) => h.capitulos.flatMap((c) => [c.acta, c.mapa]))) {
+    for (const lamina of HISTORIAS.flatMap((h) => h.capitulos.flatMap((c) => [c.acta, c.mapa, c.ademas?.acta, c.ademas?.mapa]))) {
       if (!lamina) continue;
       for (const frame of [{ width: 900, height: 620 }, { width: 358, height: 272 }]) {
         for (const { zona } of lamina.detalles) {
@@ -49,7 +49,7 @@ describe("las historias", () => {
     for (const h of listas) {
       const anios = h.capitulos.map((c) => Number(c.anio));
       expect(anios).toEqual([...new Set(anios)].sort((a, b) => b - a));
-      for (const c of h.capitulos) expect((c.acta ?? c.mapa)?.detalles.length ?? 0).toBeLessThanOrEqual(4);
+      for (const c of h.capitulos) for (const l of [c.acta ?? c.mapa, c.ademas?.acta ?? c.ademas?.mapa]) expect(l?.detalles.length ?? 0).toBeLessThanOrEqual(4);
       expect(h.pregunta && h.bajada && h.final.intro && h.final.preguntas.length && h.datos.length).toBeTruthy();
     }
   });

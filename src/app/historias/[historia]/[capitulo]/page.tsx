@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import type { Capitulo } from "@/lib/historias/tipos";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import SectionHeader from "@/components/SectionHeader";
@@ -24,6 +25,38 @@ export const dynamic = "force-dynamic";
 type Props = { params: Promise<{ historia: string; capitulo: string }> };
 type Foto = { id: string; original_url: string; title: string; transcription: string | null; source_url: string | null };
 
+/** La imagen que se mira de cerca (acta o mapa) junto a su relato; sin imagen, queda solo el relato. */
+function bloque(con: Pick<Capitulo, "acta" | "mapa">, photo: Foto | undefined, relato: React.ReactNode) {
+  if (con.acta && photo) {
+    const pie = con.acta.aclarar ? "La imagen se muestra con más contraste para que se vea la letra. " : "";
+    return <ActaViva src={photo.original_url} lamina={con.acta} relato={relato} pie={<p>{pie}La lectura se hizo desde la foto y falta que una persona la revise.</p>} />;
+  }
+  if (con.mapa) {
+    return (
+      <ActaViva
+        src={con.mapa.src}
+        lamina={con.mapa}
+        tipo="mapa"
+        relato={relato}
+        pie={
+          <>
+            <p>{con.mapa.aviso}</p>
+            <a href={con.mapa.fuente.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center font-bold text-ink underline decoration-2 underline-offset-4 hover:text-teja">
+              {con.mapa.fuente.nombre} ↗
+            </a>
+          </>
+        }
+      />
+    );
+  }
+  return (
+    <div className="max-w-3xl">
+      {relato}
+      {con.acta && <p className="zb-texto mt-5 rounded-2xl border-2 border-line bg-white p-5">No encontramos la foto de esta acta, o tu cuenta no puede verla.</p>}
+    </div>
+  );
+}
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { historia, capitulo } = await params;
   const h = historiaLista(historia);
@@ -41,18 +74,22 @@ export default async function CapituloPage({ params }: Props) {
   const capitulo = capitulos[i];
   const base = `/historias/${historia.slug}`;
   const otra = capitulo.otra ? historiaLista(capitulo.otra) : null;
-  const [people, selfId, photo] = await Promise.all([
+  const fotoIds = [capitulo.acta?.fotoId, capitulo.ademas?.acta?.fotoId].filter((x): x is string => Boolean(x));
+  const [people, selfId, fotos] = await Promise.all([
     getFamilyChartData(session.treeId),
     getLinkedPersonId(session.user.id),
-    capitulo.acta
+    fotoIds.length
       ? getPool()
           .query(
-            `select m.id, m.original_url, m.title, m.transcription, m.source_url from media m where m.id = $1 and m.tree_id = $2 and ${photoVisibleSql(canEdit(session.role))}`,
-            [capitulo.acta.fotoId, session.treeId],
+            `select m.id, m.original_url, m.title, m.transcription, m.source_url from media m where m.id = any($1::uuid[]) and m.tree_id = $2 and ${photoVisibleSql(canEdit(session.role))}`,
+            [fotoIds, session.treeId],
           )
-          .then((r) => r.rows[0] as Foto | undefined)
-      : Promise.resolve(undefined),
+          .then((r) => r.rows as Foto[])
+      : Promise.resolve([] as Foto[]),
   ]);
+  const photo = fotos.find((f) => f.id === capitulo.acta?.fotoId);
+  const photo2 = fotos.find((f) => f.id === capitulo.ademas?.acta?.fotoId);
+  const documentos = [photo, photo2].filter((f): f is Foto => Boolean(f));
   // El parentesco se dice siempre desde quien está leyendo; si no hay un lazo claro, no se dice.
   const kinText = parentescoCon(selfId, capitulo.persona.id, people);
 
@@ -97,31 +134,25 @@ export default async function CapituloPage({ params }: Props) {
           <Teclas izquierda={backHref} derecha={nextHref} />
           {siguienteImagen && <Precargar src={siguienteImagen} />}
 
-          <div className="mt-5">
-            {capitulo.acta && photo ? (
-              <ActaViva src={photo.original_url} lamina={capitulo.acta} relato={relato} pie={<p>La lectura se hizo desde la foto y falta que una persona la revise.</p>} />
-            ) : capitulo.mapa ? (
-              <ActaViva
-                src={capitulo.mapa.src}
-                lamina={capitulo.mapa}
-                tipo="mapa"
-                relato={relato}
-                pie={
-                  <>
-                    <p>{capitulo.mapa.aviso}</p>
-                    <a href={capitulo.mapa.fuente.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center font-bold text-ink underline decoration-2 underline-offset-4 hover:text-teja">
-                      {capitulo.mapa.fuente.nombre} ↗
-                    </a>
-                  </>
-                }
-              />
-            ) : (
-              <div className="max-w-3xl">
-                {relato}
-                {capitulo.acta && <p className="zb-texto mt-5 rounded-2xl border-2 border-line bg-white p-5">No encontramos la foto de esta acta, o tu cuenta no puede verla.</p>}
-              </div>
-            )}
-          </div>
+          <div className="mt-5">{bloque(capitulo, photo, relato)}</div>
+
+          {capitulo.ademas && (
+            <section className="mt-12 border-t-2 border-line pt-8" aria-label={capitulo.ademas.titulo}>
+              {bloque(
+                capitulo.ademas,
+                photo2,
+                <>
+                  <h2 className="al-titulo al-regla">{capitulo.ademas.titulo}</h2>
+                  {capitulo.ademas.texto.map((p) => (
+                    <p key={p.texto} className="mt-3 text-[1.125rem] leading-relaxed">
+                      {p.texto}
+                      {p.respaldo && <Etiqueta de={p.respaldo} />}
+                    </p>
+                  ))}
+                </>,
+              )}
+            </section>
+          )}
 
           {capitulo.noCalza && (
             <section className="mt-10 max-w-4xl" aria-label={capitulo.noCalza.pregunta}>
@@ -177,10 +208,10 @@ export default async function CapituloPage({ params }: Props) {
                 </ul>
               </details>
             )}
-            {photo && (
-              <section aria-label="El documento">
-                <h2 className="text-[1.25rem] font-bold">El documento entero, con su transcripción</h2>
-                <FotosActas fotos={[photo]} conTitulo />
+            {documentos.length > 0 && (
+              <section aria-label="Los documentos">
+                <h2 className="text-[1.25rem] font-bold">{documentos.length > 1 ? "Los documentos enteros, con su transcripción" : "El documento entero, con su transcripción"}</h2>
+                <FotosActas fotos={documentos} conTitulo />
               </section>
             )}
           </div>
