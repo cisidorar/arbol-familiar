@@ -134,6 +134,9 @@ Toda la app (inicio, fichas, cementerios, mapa, pendientes, administración, por
 **Subir desde la ficha:**
 - Solo administración. En cada hecho guardado, "Subir foto del acta": la foto queda vinculada a ese hecho (el vínculo manda sobre el título). Viene propuesto el tipo, el año y el origen (la fuente del hecho); en un matrimonio se ofrece dejarla también en la ficha de la pareja.
 
+**En la ficha de los padres:**
+- El nacimiento y el bautismo se registran una sola vez, en la ficha del hijo/a; la de sus padres los refleja con detalle, padrinos, fuentes y fotos (`child-facts.ts`). De un hijo vivo, quien solo lee ve solo el año.
+
 **Aplicación en toda la app:**
 - **Cabecera y barra del celular:** burdeos con texto blanco, pestaña activa adobe y borde de tejas colgando (no en el árbol flotante). Logo: fondo adobe con barra teja.
 - **Botones (`ui.tsx`):** principal teja (hover burdeos), secundario blanco con borde de tinta (hover adobe-2), enlace subrayado con hover teja. Campos con borde de tinta al enfocar. Avisos de información en adobe-2 con ícono burdeos.

@@ -263,9 +263,9 @@ export default async function PersonaPage({ params }: { params: Promise<{ id: st
                         ))}
                       </p>
                     )}
-                    {placed.byEntry.has(i) && (
+                    {(placed.byEntry.has(i) || Boolean(e.photos?.length)) && (
                       <div className="print:hidden">
-                        <FotosActas fotos={placed.byEntry.get(i)!} enHecho />
+                        <FotosActas fotos={[...(placed.byEntry.get(i) ?? []), ...(e.photos ?? [])]} enHecho />
                       </div>
                     )}
                     {e.sources.length > 0 && (

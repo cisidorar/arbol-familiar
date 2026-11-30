@@ -1,6 +1,7 @@
 import { nameSearchPatterns } from "@/lib/name-search";
 import { viewerCanReview } from "./review";
 import { FICHA_PHOTO_PREFIX, limitLiving, photoVisibleSql } from "../privacy";
+import { childEventRole, childPhotosByEvent, mergeSources, onlyYear, type FactPhoto } from "../child-facts";
 import { getSession } from "../auth/session";
 import { canEdit as roleCanEdit } from "../auth/roles";
 import { COMUNAS } from "../geo/places";
@@ -330,6 +331,100 @@ function shownPlace(raw: string | null, normalized: string | null, comunaCode: s
   return parts.filter((x, i) => parts.findIndex((y) => y.toLowerCase() === x.toLowerCase()) === i).join(", ");
 }
 
+type ChildRow = { id: string; name: string; sex: string | null; living: boolean };
+
+/**
+ * Completa en la ficha de los padres lo registrado en la de cada hijo/a: al "Nacimiento de la hija" le suma el
+ * detalle, los padrinos, las fuentes y las fotos, y agrega su bautismo. No copia nada en la base. De un hijo vivo,
+ * quien solo lee ve únicamente el año de nacimiento.
+ */
+async function reflectChildren(
+  timeline: TimelineEntry[],
+  children: ChildRow[],
+  opts: { seesAll: boolean; showReview: boolean; ageAt: (year: number | null) => number | null },
+): Promise<void> {
+  if (!children.length) return;
+  const ids = children.map((c) => c.id);
+  const pool = getPool();
+  const { rows: events } = await pool.query(
+    `select e.id, e.person_id, e.event_type, e.event_subtype, e.date_text, e.description,
+            to_char(e.date_from, 'YYYY-MM-DD') as date_from, to_char(e.date_to, 'YYYY-MM-DD') as date_to,
+            pl.raw_text as place_text, pl.normalized as place_normalized, pl.comuna_code as place_comuna, pl.region_code as place_region
+       from events e left join places pl on pl.id = e.place_id
+      where e.person_id = any($1::uuid[]) order by e.date_from nulls last, e.id`,
+    [ids],
+  );
+  const eventIds = events.filter((e) => childEventRole(e.event_type, e.event_subtype)).map((e) => e.id as string);
+  const [{ rows: sources }, { rows: people }, { rows: media }] = await Promise.all([
+    pool.query(
+      `select c.event_id, s.title, s.url, c.transcription as quote from citations c join sources s on s.id = c.source_id
+        where c.event_id = any($1::uuid[]) and s.url is not null order by c.created_at`,
+      [eventIds],
+    ),
+    pool.query(
+      `select ep.id, ep.event_id, ep.role, ep.name_text, ep.person_id, n.display_name from event_participants ep
+         left join person_names n on n.person_id = ep.person_id and n.is_primary
+        where ep.event_id = any($1::uuid[]) order by ep.position`,
+      [eventIds],
+    ),
+    pool.query(
+      `select m.id, ml.person_id as owner, m.original_url, m.title, m.transcription, m.source_url,
+              array(select el.event_id::text from media_links el where el.media_id = m.id and el.event_id is not null) as event_ids
+         from media_links ml join media m on m.id = ml.media_id
+        where ml.person_id = any($1::uuid[]) and m.original_url like '${FICHA_PHOTO_PREFIX}%' and ${photoVisibleSql(opts.seesAll)}
+        order by m.created_at, m.id`,
+      [ids],
+    ),
+  ]);
+  const sourcesFor = (id: string) => sources.filter((s) => s.event_id === id).map((s) => ({ title: s.title ?? s.url, url: s.url as string, quote: s.quote as string | null }));
+  const peopleFor = (id: string) =>
+    people.filter((p) => p.event_id === id).map((p) => ({ role: p.role as string, name: (p.person_id ? (p.display_name ?? p.name_text) : p.name_text) as string, personId: p.person_id as string | null }));
+
+  for (const child of children) {
+    const own = events.filter((e) => e.person_id === child.id);
+    const born = timeline.findIndex((t) => t.kind === "CHILD_BIRT" && t.person?.id === child.id);
+    if (!opts.seesAll && child.living) {
+      if (born >= 0) timeline[born] = onlyYear(timeline[born]);
+      continue;
+    }
+    const photos = childPhotosByEvent(
+      own.map((e) => ({ id: e.id, type: e.event_type, subtype: e.event_subtype, year: yearOf(e.date_from ?? e.date_to), description: e.description })),
+      media.filter((m) => m.owner === child.id) as FactPhoto[],
+    );
+    const births = own.filter((e) => childEventRole(e.event_type, e.event_subtype) === "birth");
+    if (born >= 0 && births.length) {
+      timeline[born] = {
+        ...timeline[born],
+        description: births.find((e) => e.event_type === "BIRT")?.description ?? null,
+        participants: births.flatMap((e) => peopleFor(e.id)),
+        sources: mergeSources(timeline[born].sources, ...births.map((e) => sourcesFor(e.id))),
+        photos: births.flatMap((e) => photos.get(e.id) ?? []),
+      };
+    }
+    for (const e of own.filter((x) => childEventRole(x.event_type, x.event_subtype) === "baptism")) {
+      const sortKey: string | null = e.date_from ?? e.date_to;
+      const year = yearOf(sortKey);
+      timeline.push({
+        year,
+        yearEnd: null,
+        approx: isApproxDate(e.date_text),
+        sortKey,
+        dateText: displayDateText(e.date_text, year, null),
+        kind: "CHILD_BAPM",
+        tag: null,
+        title: child.sex === "F" ? "Bautismo de la hija" : child.sex === "M" ? "Bautismo del hijo" : "Bautismo de su hijo/a",
+        place: shownPlace(e.place_text, e.place_normalized, e.place_comuna, e.place_region),
+        description: e.description,
+        age: opts.ageAt(year),
+        person: { id: child.id, name: child.name },
+        sources: sourcesFor(e.id),
+        participants: peopleFor(e.id),
+        photos: photos.get(e.id) ?? [],
+      });
+    }
+  }
+}
+
 export async function getPersonDetail(treeId: string, personId: string) {
   const showReview = await viewerCanReview();
   const { rows: personRows } = await getPool().query(
@@ -425,7 +520,7 @@ export async function getPersonDetail(treeId: string, personId: string) {
             ) as family_events,
             coalesce(
               (select json_agg(json_build_object(
-                 'id', c.id, 'name', cn.display_name, 'sex', c.sex,
+                 'id', c.id, 'name', cn.display_name, 'sex', c.sex, 'living', c.is_living,
                  'approx_text', fc.approx_birth_text,
                  'approx_from', to_char(fc.approx_birth_from, 'YYYY-MM-DD'),
                  'birth_from', ${BIRTH_YEAR_SQL.replace("p.id", "c.id")},
@@ -668,6 +763,8 @@ export async function getPersonDetail(treeId: string, personId: string) {
       });
     }
   }
+
+  await reflectChildren(timeline, families.flatMap((f) => (f.children ?? []) as ChildRow[]), { seesAll, showReview, ageAt });
 
   // Hechos investigados (tabla research_files): se suman a lo que viene
   // del GEDCOM y pueden reemplazar un hecho suyo por una versión mejor contada.

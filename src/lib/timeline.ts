@@ -44,6 +44,8 @@ export type TimelineEntry = {
   reviewNote?: string | null;
   /** Escrito o corregido en la app: el archivo de investigación no lo reemplaza. */
   manual?: boolean;
+  /** Fotos de actas que llegan con el hecho porque son de otra ficha (el nacimiento o bautismo de un hijo/a). */
+  photos?: import("./child-facts").FactPhoto[];
   /** Nacimiento de un hijo/a sin fecha propia: se le puede anotar una tentativa (solo en la ficha de los padres). */
   childApprox?: { childId: string; date: string } | null;
 };

@@ -30,6 +30,8 @@ interface TimelineSource {
 }
 
 interface TimelineEntry {
+  /** Fotos que llegan con el hecho porque son de otra ficha (el nacimiento o bautismo de un hijo/a). */
+  photos?: { id: string; original_url: string | null; title: string | null; transcription?: string | null; source_url?: string | null }[];
   year: number | null;
   yearEnd: number | null;
   approx: boolean;
@@ -1168,7 +1170,7 @@ export default function PersonPanel({
                   {shownTimeline.length === 0 && <li className="px-7 py-5 text-base text-gris">Sin hechos registrados</li>}
                   {shownTimeline.map((e, i) => (
                     <TimelineItem
-                      photos={photosOf.get(e)}
+                      photos={photosOf.get(e) ?? (e.photos?.length ? e.photos : undefined)}
                       upload={person.canReview ? { person: { id: person.id, name: person.displayName }, onSaved: reloadPhotos } : undefined}
                       key={e.edit?.id ?? e.edit?.research ?? i}
                       entry={e}
