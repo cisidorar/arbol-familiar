@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { zoomFor, type Region } from "../historias/zoom";
-import { HISTORIAS, capituloDe, historiaDePersona, historiaLista } from "../historias";
+import { HISTORIAS, capituloDe, fotosDeHistorias, historiaDePersona, historiaLista, usosDeFoto } from "../historias";
 import { compararDatos } from "../historias/cambios";
 
 const image = { width: 2000, height: 714 };
@@ -77,5 +77,13 @@ describe("compararDatos", () => {
       { personaId: "a", que: "Nacimiento de Ana", antes: "29 de septiembre de 1910", ahora: "30 de septiembre de 1910" },
     ]);
     expect(compararDatos({ datos }, [])[0].ahora).toBe("que no hay fecha");
+  });
+});
+
+describe("fotos de las historias", () => {
+  it("dice en qué capítulo se usa una foto, para avisar antes de eliminarla", () => {
+    const [uso] = fotosDeHistorias();
+    expect(usosDeFoto(uso.fotoId)).toContain(`la historia de ${uso.historia.persona.nombre} (${uso.anio})`);
+    expect(usosDeFoto("00000000-0000-0000-0000-000000000000")).toEqual([]);
   });
 });

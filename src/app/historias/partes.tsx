@@ -11,7 +11,14 @@ export function LineaDeAnios({ base, capitulos, actual }: { base: string; capitu
   const aqui = capitulos.findIndex((c) => c.anio === actual);
   return (
     <nav className="historia-linea" aria-label="Capítulos, del más reciente al más antiguo">
-      <ol className="flex items-center justify-between gap-0.5 overflow-x-auto [scrollbar-width:none] sm:justify-start sm:gap-1">
+      <ol
+        // Con muchos capítulos, en el teléfono van en dos filas de cuatro: todos a la vista, sin desplazar.
+        className={
+          capitulos.length > 6
+            ? "grid grid-cols-4 justify-items-start gap-x-0.5 gap-y-1 sm:flex sm:flex-wrap sm:items-center sm:gap-1"
+            : "flex items-center justify-between gap-0.5 sm:justify-start sm:gap-1"
+        }
+      >
         {capitulos.map((c, i) => {
           const here = c.anio === actual;
           const enlace = (

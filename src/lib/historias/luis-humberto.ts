@@ -9,6 +9,7 @@ const PERSONAS = {
   juan: "02a016d7-a102-4c2a-9142-ee76f6f07b9f",
   clorinda: "89e1d10a-21df-405e-a317-2558c65d86e2",
   isidoro: "37fc30ed-bfc3-4456-b489-82bfc3c36483",
+  pabla: "5e5f152c-bab7-441f-a389-f4c44cb824fd",
 };
 
 const luis = { id: PERSONAS.luis, nombre: "Luis Humberto" };
@@ -57,18 +58,19 @@ const CAPITULOS: Capitulo[] = [
     persona: { id: PERSONAS.clorinda, nombre: "Clorinda" },
     relato: [
       { texto: "Clorinda González Quinteros, la mamá de Luis Humberto, murió de pulmonía en Culitrín el 22 de marzo de 1915, a las tres de la tarde. La sepultaron en el cementerio parroquial de Buin.", respaldo: "acta" },
-      { texto: "Avisó al registro un pariente de apellido González, que parece ser su hermano Isaías.", respaldo: "confirmar" },
+      { texto: "Avisó al registro un hombre de 27 años que vivía en Alto de Jahuel. Se lee Osaías González; un hermano de Clorinda se llamaba Isaías.", respaldo: "confirmar" },
       { texto: "Luis Humberto tenía un año y tres meses. Todavía no sabemos quién lo crio." },
     ],
     acta: {
-      fotoId: "98ff7b56-7fd4-4fbf-aaf9-7b52f1d62706",
-      imagen: { width: 2000, height: 1439 },
+      fotoId: "9e5278f0-11cf-45e1-86c3-8e5ab953fdb7",
+      imagen: { width: 2000, height: 1276 },
       aclarar: true,
-      descripcion: "Libro de defunciones de Paine, 1915, con la inscripción de Clorinda González, en tinta muy tenue",
+      descripcion: "Libro de defunciones de Paine, 1915, con la inscripción de Clorinda González, en tinta tenue",
       detalles: [
-        { clave: "nombre", boton: "Su nombre", texto: "La anotaron como Clorinda González i Quinteros, viuda de Juan Balcázar.", escrito: "González i Quinteros, Clorinda. Viuda de Juan Balcázar", zona: { x: 0.158, y: 0.52, w: 0.105, h: 0.108 } },
-        { clave: "causa", boton: "Cuándo y de qué", texto: "El 22 de marzo a las tres de la tarde, en Culitrín, de pulmonía.", escrito: "Marzo veintidós… a las tres de la tarde. Culitrín. Pulmonía", zona: { x: 0.25, y: 0.515, w: 0.085, h: 0.11 } },
-        { clave: "aviso", boton: "Quién avisó", texto: "Un hombre de apellido González, de 27 años. Ni él ni los testigos sabían firmar.", escrito: "…González, veintisiete años", zona: { x: 0.328, y: 0.515, w: 0.09, h: 0.092 } },
+        { clave: "nombre", boton: "Su nombre", texto: "La anotaron con los apellidos de su papá y su mamá.", escrito: "González i Quinteros Clorinda", zona: { x: 0.224, y: 0.585, w: 0.21, h: 0.068 } },
+        { clave: "viuda", boton: "Viuda de Juan", texto: "Año y medio después de que él muriera, el acta de ella la nombra viuda de Juan Balcázar.", escrito: "Viuda de Juan Balcazar", zona: { x: 0.224, y: 0.795, w: 0.21, h: 0.052 } },
+        { clave: "causa", boton: "Cuándo y de qué", texto: "El 22 de marzo a las tres de la tarde, en Culitrín, de pulmonía.", escrito: "Marzo veintidos de mil novecientos quince, a las tres de la tarde. Culitrin. Pulmonia", zona: { x: 0.43, y: 0.575, w: 0.157, h: 0.27 } },
+        { clave: "aviso", boton: "Quién avisó", texto: "Un empleado de 27 años, de Alto de Jahuel. Ni él ni los testigos sabían firmar.", escrito: "Osaias [?] Gonzalez, veintisiete años, empleado, Alto de Jahuel", zona: { x: 0.592, y: 0.578, w: 0.158, h: 0.172 } },
       ],
     },
   },
@@ -117,6 +119,35 @@ const CAPITULOS: Capitulo[] = [
         fuentes: [{ nombre: "Mortalidad infantil, Memoria Chilena", url: "https://www.memoriachilena.gob.cl/602/w3-article-93237.html" }],
       },
     ],
+  },
+  {
+    anio: "1909",
+    titulo: "Muere la abuela Pabla",
+    persona: { id: PERSONAS.pabla, nombre: "Pabla" },
+    relato: [
+      { texto: "Pabla Araya Zúñiga, la abuela paterna de Luis Humberto, murió de un ataque al corazón en El Escorial el 22 de agosto de 1909, a las nueve de la mañana. Era viuda de Isidoro.", respaldo: "acta" },
+      { texto: "El acta le da 80 años. Fue a avisar Gumercindo Balcázar, un gañán de 23 años que vivía en El Escorial y no sabía firmar.", respaldo: "acta" },
+      { texto: "Faltaban cuatro años para que naciera Luis Humberto." },
+    ],
+    acta: {
+      fotoId: "f00d3da3-5a72-4ec6-a8fc-aeb9ba14b00b",
+      imagen: { width: 2000, height: 1337 },
+      descripcion: "Libro de defunciones de Paine, 1909, con la inscripción de Pabla Araya Zúñiga, escrita a mano",
+      detalles: [
+        { clave: "nombre", boton: "Su nombre", texto: "La anotaron como Pabla Araya Zúñiga.", escrito: "Araya Zuñiga Pabla", zona: { x: 0.198, y: 0.188, w: 0.208, h: 0.075 } },
+        { clave: "viuda", boton: "Viuda de Isidoro", texto: "Isidoro había muerto nueve años antes. Ella seguía viviendo en El Escorial.", escrito: "Viuda de Isidro Balcazar. Escorial", zona: { x: 0.198, y: 0.385, w: 0.208, h: 0.095 } },
+        { clave: "causa", boton: "Cuándo y de qué", texto: "El 22 de agosto de 1909, a las nueve de la mañana, de un ataque al corazón.", escrito: "Agosto veinte y dos de mil novecientos nueve… Escorial. Ataque al corazon", zona: { x: 0.41, y: 0.184, w: 0.17, h: 0.298 } },
+        { clave: "padres", boton: "Sus padres", texto: "Aquí figuran Belisario Araya y Pabla Zúñiga. En 1849 se había anotado otra cosa.", escrito: "Belisario Araya. Pabla Zuñiga", zona: { x: 0.198, y: 0.505, w: 0.208, h: 0.076 } },
+      ],
+    },
+    noCalza: {
+      pregunta: "¿Quiénes fueron los padres de Pabla?",
+      datos: [
+        { anio: "1849", texto: "Al casarse, el libro de la parroquia la anota como hija natural de Anastacia Araya." },
+        { anio: "1909", texto: "Su acta de defunción nombra a Belisario Araya y Pabla Zúñiga." },
+      ],
+      cierre: "En 1849 era ella quien se casaba; en 1909 los datos los entregó otra persona. El árbol sigue la versión de 1909. No sabemos cuál es la correcta.",
+    },
   },
   {
     anio: "1902",
@@ -196,6 +227,11 @@ export const LUIS_HUMBERTO: Historia = {
   bajada: "Luis Humberto Balcázar González nació en el campo, cerca de Paine, cuatro meses después de morir su papá. Su historia se cuenta hacia atrás, con las actas de su familia.",
   tarjeta: { src: "/historias/huelquen-1931-tarjeta.jpg", alt: "Culitrín y El Escorial en una carta de 1931" },
   capitulos: CAPITULOS,
+  quienes: [
+    { nombres: "Isidoro y Pabla", quien: "sus abuelos paternos" },
+    { nombres: "Juan y Clorinda", quien: "sus papás" },
+    { nombres: "Luis Humberto", quien: "se casó con Juana" },
+  ],
   // Las fechas tal como estaban en las fichas cuando se escribió (30 nov 2026).
   datos: [
     { personaId: PERSONAS.luis, hecho: "BIRT", fecha: "1913-12-16", que: "Nacimiento de Luis Humberto" },
@@ -206,6 +242,7 @@ export const LUIS_HUMBERTO: Historia = {
     { personaId: PERSONAS.juan, hecho: "MARR", fecha: "1897-12-27", que: "Matrimonio religioso de Juan y Clorinda" },
     { personaId: PERSONAS.isidoro, hecho: "DEAT", fecha: "1900-10-24", que: "Muerte de Isidoro" },
     { personaId: PERSONAS.isidoro, hecho: "MARR", fecha: "1849-03-05", que: "Matrimonio de Isidoro y Pabla" },
+    { personaId: PERSONAS.pabla, hecho: "DEAT", fecha: "1909-08-22", que: "Muerte de Pabla" },
   ],
   final: {
     intro: "Todavía no sabemos quién crio a Luis Humberto, ni cuándo se fue a Santiago. Cualquier recuerdo, foto o papel puede ayudar.",

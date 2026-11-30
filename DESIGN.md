@@ -162,6 +162,8 @@ Toda la app (inicio, fichas, cementerios, mapa, pendientes, administración, por
 
 **Cada historia (`/historias/juana`):**
 - Pasar de año (`Paso.tsx`): la marca del año viaja por la línea, el año grande cuenta los años de entremedio y el contenido entra desde el lado hacia donde se avanza (hacia el pasado, desde la derecha). El menú no se mueve. El capítulo vecino se pide de antemano y, si tarda, el botón muestra una raya de espera. Con "reducir movimiento" queda solo un fundido corto. La imagen no se anima al cargar: el movimiento es para los acercamientos.
+- La portada puede decir "Quién es quién", de los mayores a la persona, unidos por una línea parra. Con más de seis capítulos, en el teléfono los años van en dos filas.
+- Cada historia apunta a fotos exactas: al eliminar una, el visor avisa que se usa en un capítulo, y la portada avisa a quien edita si falta alguna.
 - Un capítulo puede sumar una segunda imagen más abajo, con su título y su texto (`ademas`): otra acta del mismo año o el mapa del lugar. Las fotos oscuras se muestran con más contraste y se dice; el documento original se abre sin cambios.
 - Un capítulo puede traer un mapa de época en vez de un acta, con el mismo acercamiento. Bajo el mapa va siempre su año, lo que no prueba y el enlace a su ficha.
 - Portada, un capítulo por año (de lo más reciente a lo más antiguo, `historia/juana.ts`) y un final para aportar recuerdos. La línea de años lleva a cada capítulo; abajo "Más atrás" es la acción principal. Las flechas del teclado también pasan de capítulo. Cada frase de la familia lleva su etiqueta de respaldo. Se entra desde la ficha de Juana.

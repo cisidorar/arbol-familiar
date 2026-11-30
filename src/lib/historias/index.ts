@@ -34,3 +34,15 @@ export const historiaLista = (slug: string) => HISTORIAS.find((h) => h.slug === 
 export const historiaDePersona = (personId: string) => HISTORIAS.find((h) => h.persona.id === personId && h.estado === "lista") ?? null;
 
 export const capituloDe = (h: Historia, anio: string) => h.capitulos.findIndex((c) => c.anio === anio);
+
+/** Las fotos de actas que usa cada historia, con el capítulo donde aparecen. */
+export const fotosDeHistorias = () =>
+  HISTORIAS.flatMap((h) =>
+    h.capitulos.flatMap((c) => [c.acta, c.ademas?.acta].flatMap((a) => (a ? [{ fotoId: a.fotoId, historia: h, anio: c.anio }] : []))),
+  );
+
+/** Dónde se usa una foto, en palabras: para avisar antes de eliminarla. */
+export const usosDeFoto = (fotoId: string) =>
+  fotosDeHistorias()
+    .filter((u) => u.fotoId === fotoId)
+    .map((u) => `la historia de ${u.historia.persona.nombre} (${u.anio})`);

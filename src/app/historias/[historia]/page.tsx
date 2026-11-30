@@ -7,7 +7,7 @@ import Paso, { ATRAS } from "../Paso";
 import { Etiqueta, LineaDeAnios } from "../partes";
 import { canEdit } from "@/lib/auth/roles";
 import { requireSession } from "@/lib/auth/session";
-import { datosCambiados } from "@/lib/data/historias";
+import { datosCambiados, fotosQueFaltan } from "@/lib/data/historias";
 import { historiaLista } from "@/lib/historias";
 import { RESPALDOS, type Respaldo } from "@/lib/historias/tipos";
 
@@ -28,7 +28,9 @@ export default async function PortadaPage({ params }: Props) {
   const base = `/historias/${historia.slug}`;
   const first = `${base}/${historia.capitulos[0].anio}`;
   // Solo quien puede editar ve si una ficha cambió después de que se escribió la historia.
-  const cambios = canEdit(session.role) ? await datosCambiados(historia, session.treeId) : [];
+  const [cambios, sinFoto] = canEdit(session.role)
+    ? await Promise.all([datosCambiados(historia, session.treeId), fotosQueFaltan(historia, session.treeId)])
+    : [[], []];
 
   return (
     <Paso>
@@ -52,6 +54,16 @@ export default async function PortadaPage({ params }: Props) {
             </Link>
           </p>
 
+          {sinFoto.length > 0 && (
+            <section aria-label="Fotos que faltan" className="mt-8 rounded-2xl border-2 border-teja bg-white p-5">
+              <h2 className="font-slab text-[1.25rem] font-bold">Falta una foto en esta historia</h2>
+              <p className="zb-texto mt-2">
+                El capítulo de {sinFoto.join(" y ")} usaba una foto que ya no está en el archivo. Si subiste otra, hay que cambiarla en la historia.
+              </p>
+              <p className="zb-apoyo mt-2">Este aviso solo lo ven quienes pueden editar.</p>
+            </section>
+          )}
+
           {cambios.length > 0 && (
             <section aria-label="Datos que cambiaron" className="mt-8 rounded-2xl border-2 border-teja bg-white p-5">
               <h2 className="font-slab text-[1.25rem] font-bold">Revisa esta historia: cambiaron datos en las fichas</h2>
@@ -66,6 +78,27 @@ export default async function PortadaPage({ params }: Props) {
                 ))}
               </ul>
               <p className="zb-apoyo mt-2">Este aviso solo lo ven quienes pueden editar.</p>
+            </section>
+          )}
+
+          {historia.quienes && (
+            <section className="mt-10" aria-label="Quién es quién">
+              <h2 className="font-slab text-[1.5rem] font-bold">Quién es quién</h2>
+              {/* De los mayores a la persona de la historia, unidos por una línea. */}
+              <ol className="mt-3">
+                {historia.quienes.map((q, n) => (
+                  <li key={q.nombres} className="relative flex gap-4 pb-4 last:pb-0">
+                    <span aria-hidden="true" className="relative flex w-5 shrink-0 justify-center">
+                      {n < historia.quienes!.length - 1 && <span className="absolute -bottom-4 top-3 w-0.5 bg-parra" />}
+                      <span className="relative mt-1.5 h-3.5 w-3.5 rounded-full border-[3px] border-parra bg-white" />
+                    </span>
+                    <p className="text-[1.125rem] leading-snug">
+                      <span className="font-slab text-[1.25rem] font-bold">{q.nombres}</span>
+                      <span className="text-gris"> · {q.quien}</span>
+                    </p>
+                  </li>
+                ))}
+              </ol>
             </section>
           )}
 

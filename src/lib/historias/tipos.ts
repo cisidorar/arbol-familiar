@@ -60,6 +60,8 @@ export type Historia = {
   /** Un trozo de imagen pública para la tarjeta de Inicio (nunca un acta: puede ser de alguien vivo). */
   tarjeta?: { src: string; alt: string };
   capitulos: Capitulo[];
+  /** Para la portada, de los mayores a la persona de la historia: ayuda cuando se repiten los nombres. */
+  quienes?: { nombres: string; quien: string }[];
   datos: Dato[];
   /** El cierre: lo que falta saber y las preguntas a la familia. */
   final: { intro: string; preguntas: string[] };

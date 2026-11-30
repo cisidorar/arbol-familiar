@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { PhotoFichas } from "@/lib/data/ficha-photo-delete";
+import { usosDeFoto } from "@/lib/historias";
 
 export type Borrado = {
   /** La ficha abierta: si la foto está en varias, se puede quitar solo de esta. */
@@ -51,6 +52,7 @@ export default function EliminarFoto({ fotoId, borrado, onDone }: { fotoId: stri
 
   const nombres = info?.people.map((p) => p.name) ?? [];
   const lista = nombres.length > 1 ? `${nombres.slice(0, -1).join(", ")} y ${nombres.at(-1)}` : nombres[0];
+  const usos = usosDeFoto(fotoId);
   const estaAqui = Boolean(info?.people.some((p) => p.id === borrado.persona.id));
 
   return (
@@ -64,6 +66,12 @@ export default function EliminarFoto({ fotoId, borrado, onDone }: { fotoId: stri
           <p className="text-[1.125rem] font-bold">
             {nombres.length ? `Esta foto está en ${nombres.length > 1 ? "las fichas" : "la ficha"} de ${lista}.` : "Esta foto no está en ninguna ficha."} Si la eliminas, no se puede recuperar.
           </p>
+          {/* Una historia apunta a esta imagen exacta: sin ella, ese capítulo se queda sin acta. */}
+          {usos.length > 0 && (
+            <p className="rounded-xl border-2 border-trigo px-3 py-2 text-[1.125rem]">
+              <strong>Ojo:</strong> se usa en {usos.join(" y ")}. Si la eliminas, ese capítulo queda sin imagen, aunque subas otra: hay que cambiarla en la historia.
+            </p>
+          )}
           <div className="flex flex-wrap gap-3">
             {estaAqui && nombres.length > 1 && (
               <button type="button" disabled={busy} onClick={() => void eliminar(borrado.persona.id)} className={`${boton} border-white bg-white text-ink`}>
