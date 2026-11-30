@@ -1,0 +1,193 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import SectionHeader from "@/components/SectionHeader";
+import FotosActas from "@/components/FotosActas";
+import ActaViva from "../../ActaViva";
+import Teclas from "../../Teclas";
+import { Etiqueta, LineaDeAnios } from "../../partes";
+import { canEdit } from "@/lib/auth/roles";
+import { requireSession } from "@/lib/auth/session";
+import { getPool } from "@/lib/db/pool";
+import { getFamilyChartData } from "@/lib/data/tree";
+import { getLinkedPersonId } from "@/lib/data/users";
+import { capituloDe, historiaLista } from "@/lib/historias";
+import { parentescoCon } from "@/lib/historias/parentesco";
+import { photoVisibleSql } from "@/lib/privacy";
+
+export const dynamic = "force-dynamic";
+
+type Props = { params: Promise<{ historia: string; capitulo: string }> };
+type Foto = { id: string; original_url: string; title: string; transcription: string | null; source_url: string | null };
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { historia, capitulo } = await params;
+  const h = historiaLista(historia);
+  const c = h?.capitulos[capituloDe(h, capitulo)];
+  return { title: `${c ? `${c.anio}: ${c.titulo}` : "Historias de la familia"} · Archivo Zamora Balcázar` };
+}
+
+export default async function CapituloPage({ params }: Props) {
+  const session = await requireSession();
+  const route = await params;
+  const historia = historiaLista(route.historia);
+  const i = historia ? capituloDe(historia, route.capitulo) : -1;
+  if (!historia || i < 0) notFound();
+  const capitulos = historia.capitulos;
+  const capitulo = capitulos[i];
+  const base = `/historias/${historia.slug}`;
+  const otra = capitulo.otra ? historiaLista(capitulo.otra) : null;
+  const [people, selfId, photo] = await Promise.all([
+    getFamilyChartData(session.treeId),
+    getLinkedPersonId(session.user.id),
+    capitulo.acta
+      ? getPool()
+          .query(
+            `select m.id, m.original_url, m.title, m.transcription, m.source_url from media m where m.id = $1 and m.tree_id = $2 and ${photoVisibleSql(canEdit(session.role))}`,
+            [capitulo.acta.fotoId, session.treeId],
+          )
+          .then((r) => r.rows[0] as Foto | undefined)
+      : Promise.resolve(undefined),
+  ]);
+  // El parentesco se dice siempre desde quien está leyendo; si no hay un lazo claro, no se dice.
+  const kinText = parentescoCon(selfId, capitulo.persona.id, people);
+
+  // Se lee hacia atrás en el tiempo: "seguir" va al capítulo más antiguo.
+  const newer = i > 0 ? capitulos[i - 1] : null;
+  const older = i < capitulos.length - 1 ? capitulos[i + 1] : null;
+  const backHref = newer ? `${base}/${newer.anio}` : base;
+  const nextHref = older ? `${base}/${older.anio}` : `${base}/final`;
+
+  const relato = (
+    <>
+      <h1 className="font-slab text-[2.25rem] font-bold leading-[1.1] sm:text-5xl lg:text-[2.75rem]">
+        <span className="al-estampa-suave block font-maquina text-[3.5rem] font-normal leading-none text-burdeos sm:text-7xl">{capitulo.anio}</span>
+        <span className="mt-2 block text-balance">{capitulo.titulo}</span>
+      </h1>
+      {kinText && <p className="mt-3 text-[1.25rem] font-bold text-burdeos">{capitulo.persona.nombre} es {kinText}.</p>}
+      {capitulo.relato.map((p) => (
+        <p key={p.texto} className="mt-3 text-[1.125rem] leading-relaxed">
+          {p.texto}
+          {p.respaldo && <Etiqueta de={p.respaldo} />}
+        </p>
+      ))}
+    </>
+  );
+
+  return (
+    <div className="zb album min-h-screen text-ink [color-scheme:light]">
+      <SectionHeader current="historias" />
+      <main className="mx-auto max-w-[88rem] px-4 py-6 sm:px-6 lg:py-10">
+        <p className="zb-apoyo font-bold">
+          <Link href={base} className="inline-flex min-h-11 items-center underline decoration-2 underline-offset-4 hover:text-teja">
+            La historia de {historia.persona.nombre}
+          </Link>
+        </p>
+        <LineaDeAnios base={base} capitulos={capitulos} actual={capitulo.anio} />
+        <Teclas izquierda={backHref} derecha={nextHref} />
+
+        <div className="mt-5" key={capitulo.anio}>
+          {capitulo.acta && photo ? (
+            <ActaViva src={photo.original_url} lamina={capitulo.acta} relato={relato} pie={<p>La lectura se hizo desde la foto y falta que una persona la revise.</p>} />
+          ) : capitulo.mapa ? (
+            <ActaViva
+              src={capitulo.mapa.src}
+              lamina={capitulo.mapa}
+              tipo="mapa"
+              relato={relato}
+              pie={
+                <>
+                  <p>{capitulo.mapa.aviso}</p>
+                  <a href={capitulo.mapa.fuente.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center font-bold text-ink underline decoration-2 underline-offset-4 hover:text-teja">
+                    {capitulo.mapa.fuente.nombre} ↗
+                  </a>
+                </>
+              }
+            />
+          ) : (
+            <div className="max-w-3xl">
+              {relato}
+              {capitulo.acta && <p className="zb-texto mt-5 rounded-2xl border-2 border-line bg-white p-5">No encontramos la foto de esta acta, o tu cuenta no puede verla.</p>}
+            </div>
+          )}
+        </div>
+
+        {capitulo.noCalza && (
+          <section className="mt-10 max-w-4xl" aria-label={capitulo.noCalza.pregunta}>
+            <h2 className="al-titulo al-regla">{capitulo.noCalza.pregunta}</h2>
+            <ul className="mt-5 grid grid-cols-2 gap-3 sm:gap-5">
+              {capitulo.noCalza.datos.map((d) => (
+                <li key={d.anio} className="rounded-2xl border-2 border-ink bg-white p-4 sm:p-5">
+                  <p className="font-maquina text-[1.5rem] leading-tight text-burdeos sm:text-[2.25rem]">{d.anio}</p>
+                  <p className="mt-2 text-[1.125rem] leading-snug">{d.texto}</p>
+                </li>
+              ))}
+            </ul>
+            <p className="zb-texto mt-4">
+              {capitulo.noCalza.cierre}
+              <Etiqueta de="confirmar" />
+            </p>
+          </section>
+        )}
+
+        {/* Donde dos historias se cruzan (un matrimonio), se puede pasar a la otra. */}
+        {otra && (
+          <p className="mt-10">
+            <Link href={`/historias/${otra.slug}`} className="al-mueve inline-flex min-h-14 items-center rounded-full border-2 border-burdeos bg-white px-6 text-[1.125rem] font-bold text-burdeos hover:bg-adobe-2">
+              Conoce también la historia de {otra.persona.nombre} →
+            </Link>
+          </p>
+        )}
+
+        <div className="mt-10 grid items-start gap-8 lg:grid-cols-2">
+          {capitulo.contexto && (
+            <details className="group rounded-2xl border-2 border-line bg-white">
+              <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-5 text-[1.25rem] font-bold [&::-webkit-details-marker]:hidden">
+                Mientras tanto en Chile
+                <span className="text-base underline decoration-2 underline-offset-4">
+                  <span className="group-open:hidden">Ver</span>
+                  <span className="hidden group-open:inline">Cerrar</span>
+                </span>
+              </summary>
+              <ul className="al-aparece space-y-4 px-5 pb-5">
+                {capitulo.contexto.map((c) => (
+                  <li key={c.texto}>
+                    <p className="zb-texto">{c.texto}</p>
+                    <p className="flex flex-wrap gap-x-5">
+                      {c.fuentes.map((f) => (
+                        <a key={f.url} href={f.url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-base font-bold underline decoration-2 underline-offset-4 hover:text-teja">
+                          {f.nombre} ↗
+                        </a>
+                      ))}
+                    </p>
+                  </li>
+                ))}
+                <li className="zb-apoyo">Es contexto de la época: no dice que la familia lo haya vivido así.</li>
+              </ul>
+            </details>
+          )}
+          {photo && (
+            <section aria-label="El documento">
+              <h2 className="text-[1.25rem] font-bold">El documento entero, con su transcripción</h2>
+              <FotosActas fotos={[photo]} conTitulo />
+            </section>
+          )}
+        </div>
+
+        <nav aria-label="Pasar de capítulo" className="mt-10 grid grid-cols-2 gap-3 border-t-2 border-line pt-5 sm:flex sm:justify-between">
+          <Link href={backHref} className="al-mueve inline-flex min-h-14 items-center justify-center rounded-full border-2 border-ink bg-white px-5 text-center text-[1.125rem] font-bold hover:bg-adobe-2">
+            ← {newer ? `Volver a ${newer.anio}` : "Al comienzo"}
+          </Link>
+          <Link href={nextHref} className="al-mueve inline-flex min-h-14 items-center justify-center rounded-full bg-teja px-5 text-center text-[1.125rem] font-bold text-white hover:bg-burdeos">
+            {older ? `Más atrás: ${older.anio}` : "Terminar"} →
+          </Link>
+        </nav>
+        <p className="mt-4">
+          <Link href={`/persona/${capitulo.persona.id}`} className="inline-flex min-h-12 items-center text-[1.125rem] font-bold underline decoration-2 underline-offset-4 hover:text-teja">
+            Ver la ficha de {capitulo.persona.nombre}
+          </Link>
+        </p>
+      </main>
+    </div>
+  );
+}

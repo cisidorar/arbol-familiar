@@ -1,0 +1,58 @@
+// Las piezas de una historia. Los textos se escriben y revisan a mano (ver cada historia en esta carpeta).
+
+import type { Region, Size } from "./zoom";
+
+export type Respaldo = "acta" | "relato" | "confirmar" | "sin-fuente";
+
+export const RESPALDOS: Record<Respaldo, { nombre: string; explica: string }> = {
+  acta: { nombre: "Acta", explica: "Está escrito en un documento de la época." },
+  relato: { nombre: "Relato familiar", explica: "Lo ha contado la familia; no hay documento." },
+  confirmar: { nombre: "Por confirmar", explica: "Los documentos no coinciden o no alcanzan." },
+  "sin-fuente": { nombre: "Sin fuente", explica: "Está en el árbol, pero no sabemos de dónde salió." },
+};
+
+export type Detalle = { clave: string; boton: string; texto: string; escrito: string; zona: Region };
+/** Una imagen que se puede mirar de cerca por partes. */
+export type Lamina = { imagen: Size; descripcion: string; detalles: Detalle[] };
+export type Acta = Lamina & { fotoId: string };
+/** Un mapa de época, guardado en public/. `aviso` dice qué no prueba; `fuente` enlaza su ficha. */
+export type Mapa = Lamina & { src: string; aviso: string; fuente: { nombre: string; url: string } };
+export type Contexto = { texto: string; fuentes: { nombre: string; url: string }[] };
+
+export type Capitulo = {
+  /** Año: es también la dirección del capítulo. */
+  anio: string;
+  titulo: string;
+  /** De quién se dice el parentesco con quien lee, y cómo nombrarlo. */
+  persona: { id: string; nombre: string };
+  relato: { texto: string; respaldo?: Respaldo }[];
+  acta?: Acta;
+  mapa?: Mapa;
+  /** Dos datos que no pueden ser ciertos a la vez, lado a lado. */
+  noCalza?: { pregunta: string; datos: { anio: string; texto: string }[]; cierre: string };
+  contexto?: Contexto[];
+  /** La historia que se cruza en este capítulo (la de la pareja); el enlace aparece cuando ya se puede leer. */
+  otra?: string;
+};
+
+/** Una fecha de una ficha en la que se apoya el texto: si alguien la cambia, hay que releer la historia. */
+export type Dato = { personaId: string; hecho: "BIRT" | "BAPM" | "DEAT" | "BURI" | "MARR"; fecha: string; que: string };
+
+/** Una historia contada desde una persona hacia atrás. "pronto": se anuncia en Inicio, pero todavía no se escribe. */
+export type Historia = {
+  /** La dirección: /historias/<slug>. */
+  slug: string;
+  estado: "lista" | "pronto";
+  persona: { id: string; nombre: string; completo: string };
+  /** Dónde ocurre, en pocas palabras ("Romeral y Curicó"). */
+  lugar: string;
+  /** El título de la portada. */
+  pregunta: string;
+  bajada: string;
+  /** Un trozo de imagen pública para la tarjeta de Inicio (nunca un acta: puede ser de alguien vivo). */
+  tarjeta?: { src: string; alt: string };
+  capitulos: Capitulo[];
+  datos: Dato[];
+  /** El cierre: lo que falta saber y las preguntas a la familia. */
+  final: { intro: string; preguntas: string[] };
+};

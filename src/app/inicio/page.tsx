@@ -3,6 +3,7 @@ import Link from "next/link";
 import LinkSelf from "@/components/LinkSelf";
 import InicioSearch from "@/components/InicioSearch";
 import Brota from "@/components/Brota";
+import HistoriasFamilia from "@/components/HistoriasFamilia";
 import SectionHeader from "@/components/SectionHeader";
 import { requireSession } from "@/lib/auth/session";
 import { getFamilyChartData } from "@/lib/data/tree";
@@ -279,36 +280,13 @@ export default async function InicioPage() {
                 </Link>
               )}
             </div>
-            {featured && (
-              <div className="mt-8">
-                <NextDate it={featured} far={farSet.has(featured)} selfId={selfId} />
-              </div>
-            )}
           </div>
 
-          {listed.length > 0 && (
-            <section className="lg:pt-2" aria-label={listTitle}>
-              <h2 className="al-titulo al-regla">{listTitle}</h2>
-              <ul className="mt-5 grid gap-4">
-                {listed.map((it, i) => (
-                  <DateRow key={i} it={it} today={it.inDays === 0} i={i} far={farSet.has(it)} selfId={selfId} />
-                ))}
-              </ul>
-              {/* Se ven 4 y el resto queda a un toque: nada desaparece sin avisar. */}
-              {listed.length > 4 && (
-                <details className="group mt-4">
-                  <summary className="inline-flex min-h-12 cursor-pointer list-none items-center rounded-full border-2 border-ink bg-white px-6 text-[1.125rem] font-bold [&::-webkit-details-marker]:hidden">
-                    <span className="group-open:hidden">{listed.length === 5 ? "Ver la otra fecha" : `Ver las otras ${listed.length - 4} fechas`}</span>
-                    <span className="hidden group-open:inline">Ocultar</span>
-                  </summary>
-                  <ul className="al-aparece mt-4 grid gap-4">
-                    {listed.slice(4).map((it, i) => (
-                      <DateRow key={i} it={it} today={it.inDays === 0} i={0} far={farSet.has(it)} selfId={selfId} forceShow />
-                    ))}
-                  </ul>
-                </details>
-              )}
-            </section>
+          {/* La fecha más cercana, al lado del saludo; las demás van después de las historias. */}
+          {featured && (
+            <div className="lg:pt-2">
+              <NextDate it={featured} far={farSet.has(featured)} selfId={selfId} />
+            </div>
           )}
         </div>
       </header>
@@ -324,6 +302,44 @@ export default async function InicioPage() {
             <div className="mt-5 max-w-lg">
               <LinkSelf />
             </div>
+          </section>
+        )}
+
+        {/* Lo principal del archivo: las historias, justo después del buscador. */}
+        <section aria-label="Historias de tu familia">
+          <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-1">
+            <h2 className="al-titulo al-regla">Historias de {me ? "tu" : "la"} familia</h2>
+            <Link href="/historias" className="inline-flex min-h-12 items-center text-[1.125rem] font-bold underline decoration-2 underline-offset-4 hover:text-teja">
+              Ver todas
+            </Link>
+          </div>
+          <div className="mt-5">
+            <HistoriasFamilia selfId={selfId ?? null} people={chart} />
+          </div>
+        </section>
+
+        {listed.length > 0 && (
+          <section aria-label={listTitle}>
+            <h2 className="al-titulo al-regla">{listTitle}</h2>
+            <ul className="mt-5 grid gap-4 lg:grid-cols-2">
+              {listed.map((it, i) => (
+                <DateRow key={i} it={it} today={it.inDays === 0} i={i} far={farSet.has(it)} selfId={selfId} />
+              ))}
+            </ul>
+            {/* Se ven 4 y el resto queda a un toque: nada desaparece sin avisar. */}
+            {listed.length > 4 && (
+              <details className="group mt-4">
+                <summary className="inline-flex min-h-12 cursor-pointer list-none items-center rounded-full border-2 border-ink bg-white px-6 text-[1.125rem] font-bold [&::-webkit-details-marker]:hidden">
+                  <span className="group-open:hidden">{listed.length === 5 ? "Ver la otra fecha" : `Ver las otras ${listed.length - 4} fechas`}</span>
+                  <span className="hidden group-open:inline">Ocultar</span>
+                </summary>
+                <ul className="al-aparece mt-4 grid gap-4 lg:grid-cols-2">
+                  {listed.slice(4).map((it, i) => (
+                    <DateRow key={i} it={it} today={it.inDays === 0} i={0} far={farSet.has(it)} selfId={selfId} forceShow />
+                  ))}
+                </ul>
+              </details>
+            )}
           </section>
         )}
 

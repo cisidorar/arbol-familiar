@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Section } from "./AppHeader";
 
-type Tab = { key: Exclude<Section, "admin">; href: string; label: string; icon: React.ReactNode; adminOnly?: boolean; /** Nombre completo, para lectores de pantalla (la etiqueta visible es corta para caber con letra de 16 px). */ full?: string };
+type Tab = { key: Exclude<Section, "admin" | "pendientes">; href: string; label: string; icon: React.ReactNode; /** Nombre completo, para lectores de pantalla (la etiqueta visible es corta para caber con letra de 16 px). */ full?: string };
 
 const icon = (d: React.ReactNode) => (
   <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -19,6 +19,19 @@ const TABS: Tab[] = [
         <path d="M4 11 12 4l8 7" />
         <path d="M6 10v10h12V10" />
         <path d="M10 20v-6h4v6" />
+      </>,
+    ),
+  },
+  {
+    key: "historias",
+    href: "/historias",
+    label: "Historias",
+    full: "Historias de la familia",
+    icon: icon(
+      <>
+        <path d="M12 6.5C10 5 7.5 4.5 4 5v13c3.5-.5 6 0 8 1.500" />
+        <path d="M12 6.5C14 5 16.500 4.5 20 5v13c-3.500-.5-6 0-8 1.500" />
+        <path d="M12 6.500v13" />
       </>,
     ),
   },
@@ -59,34 +72,19 @@ const TABS: Tab[] = [
       </>,
     ),
   },
-  {
-    key: "pendientes",
-    href: "/pendientes",
-    label: "Tareas",
-    full: "Pendientes",
-    adminOnly: true,
-    icon: icon(
-      <>
-        <path d="M9 6h11M9 12h11M9 18h11" />
-        <path d="m3.5 6 1 1 2-2M3.5 12l1 1 2-2" />
-        <circle cx="5" cy="18" r="1.2" />
-      </>,
-    ),
-  },
 ];
 
 /**
- * En el teléfono, las secciones van abajo, siempre a mano (como en las apps).
+ * En el teléfono, las secciones van abajo, siempre a mano (como en las apps). Son cinco: más no caben con letra de
+ * 16 px. "Tareas" (solo administradores) queda en el menú de la cuenta.
  * `pad`: la página deja espacio abajo para que la barra no tape el final; el árbol no lo necesita.
  */
 export default function MobileTabBar({
   current,
-  isAdmin,
   pad = true,
   onResetTree,
 }: {
   current: Section;
-  isAdmin: boolean;
   pad?: boolean;
   /** Tocar «Árbol» estando ya en el árbol: vuelve a la vista de partida. */
   onResetTree?: () => void;
@@ -98,7 +96,7 @@ export default function MobileTabBar({
       className="zb-tabbar fixed inset-x-0 bottom-0 z-[24] on-dark border-t border-white/10 bg-burdeos pb-[env(safe-area-inset-bottom)] text-white shadow-[0_-6px_20px_rgba(0,0,0,0.18)] sm:hidden print:hidden"
     >
       <ul className="flex">
-        {TABS.filter((t) => !t.adminOnly || isAdmin).map((t) => {
+        {TABS.map((t) => {
           const on = t.key === current;
           return (
             <li key={t.key} className="flex-1">

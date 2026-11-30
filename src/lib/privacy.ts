@@ -25,6 +25,8 @@ export function limitLiving<T extends Detail>(detail: T, canSeeAll: boolean): T 
     .map((e) => ({
       ...e,
       dateText: e.year != null ? String(e.year) : null,
+      day: null,
+      ageExact: false,
       place: null,
       placeInfo: null,
       description: null,

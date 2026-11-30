@@ -9,7 +9,7 @@
 
 import { parseGedcomDate } from "./gedcom/dates";
 import type { EventForm } from "./edit";
-import { displayDateText, rangeEnd, type TimelineEntry, type TimelineSource } from "./timeline";
+import { ageBetween, displayDateText, rangeEnd, type TimelineEntry, type TimelineSource } from "./timeline";
 
 export type ResearchDate = {
   from: string | null; // ISO aaaa-mm-dd
@@ -349,6 +349,8 @@ export function applyResearch(
   facts: ResearchFact[],
   ctx: {
     birthYear: number | null;
+    /** Fecha de nacimiento completa, si se sabe hasta el día. */
+    birthDay?: string | null;
     /** Persona del árbol por su UID de GEDCOM (para "con"). */
     personByUid: (uid: string) => { id: string; name: string } | null;
     /**
@@ -381,7 +383,11 @@ export function applyResearch(
       title: fact.text,
       place: fact.place,
       description: null,
-      age: ctx.birthYear != null && year != null && year >= ctx.birthYear ? year - ctx.birthYear : null,
+      ...(() => {
+        const day = fact.date && !fact.date.approx && fact.date.from === fact.date.to ? fact.date.from : null;
+        const age = ageBetween({ year: ctx.birthYear, day: ctx.birthDay }, { year, day });
+        return { age: age?.years ?? null, ageExact: age?.exact ?? false, day };
+      })(),
       person,
       sources: fact.sources,
       edit: form && { id: null, research: fact.key, form },

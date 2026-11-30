@@ -154,6 +154,17 @@ Toda la app (inicio, fichas, cementerios, mapa, pendientes, administración, por
 - La ayuda del árbol parte cerrada (botón "? Ayuda") y explica las marcas de las tarjetas.
 - El visor de un acta muestra "Qué dice esta acta", después "Lo que está escrito" y las notas, sobre fondo opaco.
 
+**Historias de la familia (lo principal del archivo, `/historias`):**
+- Una historia por persona, cada una en su archivo de `src/lib/historias/` y sumada en `index.ts`. "pronto" se anuncia sin abrirse: su tarjeta lleva a la ficha.
+- En Inicio van justo después del saludo y el buscador; la fecha más cercana queda al lado y las demás, debajo. Tarjetas (`HistoriasFamilia`): la lista primero, con borde burdeos, imagen y botón teja; las que vienen, con borde punteado y el año de nacimiento. La imagen de la tarjeta es un recorte liviano de algo de dominio público, nunca un acta.
+- Cada historia declara en `datos` las fechas de las fichas en que se apoya; si cambian, la portada avisa a quien puede editar.
+- Menú: "Historias" va después de "Inicio". La barra del teléfono tiene cinco secciones y "Tareas" pasó al menú de la cuenta. Bajo 1536 px el menú y el nombre del encabezado se compactan para caber en una fila.
+
+**Cada historia (`/historias/juana`):**
+- Un capítulo puede traer un mapa de época en vez de un acta, con el mismo acercamiento. Bajo el mapa va siempre su año, lo que no prueba y el enlace a su ficha.
+- Portada, un capítulo por año (de lo más reciente a lo más antiguo, `historia/juana.ts`) y un final para aportar recuerdos. La línea de años lleva a cada capítulo; abajo "Más atrás" es la acción principal. Las flechas del teclado también pasan de capítulo. Cada frase de la familia lleva su etiqueta de respaldo. Se entra desde la ficha de Juana.
+- Año grande en Special Elite. El acta se acerca a la parte elegida (600 ms, solo transform) y lo de alrededor se oscurece; el avance lo decide quien lee y con "reducir movimiento" cambia directo. En computador el acta va a la derecha; en el teléfono, entre el relato y los botones. Los textos se escriben y revisan a mano, cada uno desde un acta o una fuente enlazada.
+
 **Aplicación en toda la app:**
 - **Cabecera y barra del celular:** burdeos con texto blanco, pestaña activa adobe y borde de tejas colgando (no en el árbol flotante). Logo: fondo adobe con barra teja.
 - **Botones (`ui.tsx`):** principal teja (hover burdeos), secundario blanco con borde de tinta (hover adobe-2), enlace subrayado con hover teja. Campos con borde de tinta al enfocar. Avisos de información en adobe-2 con ícono burdeos.

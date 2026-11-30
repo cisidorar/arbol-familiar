@@ -1,0 +1,72 @@
+import Image from "next/image";
+import Link from "next/link";
+import { HISTORIAS, type Historia } from "@/lib/historias";
+import { parentescoCon } from "@/lib/historias/parentesco";
+import type { GraphPerson } from "@/lib/lineage";
+
+type Persona = GraphPerson & { data: GraphPerson["data"] & { birth_year?: number | null } };
+
+/**
+ * Las historias de la familia, una tarjeta por persona. La usan Inicio y /historias. Las que ya se pueden leer van
+ * primero y llevan su imagen; las que vienen muestran el año de nacimiento y llevan a la ficha: ninguna tarjeta
+ * queda sin salida.
+ */
+export default function HistoriasFamilia({ selfId, people, titulo = "h3" }: { selfId: string | null; people: Persona[]; titulo?: "h2" | "h3" }) {
+  const byId = new Map(people.map((p) => [p.id, p]));
+  const orden = [...HISTORIAS].sort((a, b) => Number(a.estado === "pronto") - Number(b.estado === "pronto"));
+  return (
+    <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      {orden.map((h) => (
+        <Tarjeta
+          key={h.slug}
+          historia={h}
+          titulo={titulo}
+          parentesco={parentescoCon(selfId, h.persona.id, people)}
+          nacio={byId.get(h.persona.id)?.data.birth_year ?? null}
+        />
+      ))}
+    </ul>
+  );
+}
+
+function Tarjeta({ historia: h, parentesco, nacio, titulo: Titulo }: { historia: Historia; parentesco: string | null; nacio: number | null; titulo: "h2" | "h3" }) {
+  const lista = h.estado === "lista";
+  const href = lista ? `/historias/${h.slug}` : `/persona/${h.persona.id}`;
+  return (
+    <li>
+      <Link
+        href={href}
+        className={`group al-mueve flex h-full overflow-hidden rounded-2xl border-2 bg-white sm:flex-col ${lista ? "border-burdeos" : "border-dashed border-ink/50"}`}
+      >
+        {/* En el teléfono, las que vienen van compactas (el año al costado); la que se puede leer, grande. */}
+        <span className={`relative block shrink-0 ${lista ? "hidden aspect-[16/10] w-full sm:block" : "grid w-24 place-items-center bg-adobe-2 sm:aspect-[16/10] sm:w-full"}`}>
+          {lista && h.tarjeta ? (
+            <Image src={h.tarjeta.src} alt={h.tarjeta.alt} fill unoptimized sizes="(min-width: 1280px) 22rem, 50vw" className="object-cover" />
+          ) : (
+            <span className="font-maquina text-[1.5rem] text-burdeos sm:text-[2.25rem]">{nacio ?? ""}</span>
+          )}
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col p-4">
+          {lista && h.tarjeta && (
+            <span className="relative mb-3 block aspect-[16/9] w-full overflow-hidden rounded-lg sm:hidden">
+              <Image src={h.tarjeta.src} alt={h.tarjeta.alt} fill unoptimized sizes="90vw" className="object-cover" />
+            </span>
+          )}
+          <Titulo className="font-slab text-[1.5rem] font-bold leading-tight">La historia de {h.persona.nombre}</Titulo>
+          {parentesco && <span className="mt-1 text-base font-bold text-burdeos">{parentesco.charAt(0).toUpperCase() + parentesco.slice(1)}</span>}
+          <span className="zb-apoyo mt-1">{h.lugar}</span>
+          <span className="mt-auto pt-3">
+            {lista ? (
+              <span className="inline-flex min-h-12 items-center rounded-full bg-teja px-6 text-[1.125rem] font-bold text-white group-hover:bg-burdeos">Leer la historia →</span>
+            ) : (
+              <span className="text-base">
+                <span className="font-bold">En preparación.</span>{" "}
+                <span className="underline decoration-2 underline-offset-4 group-hover:text-teja">Ver su ficha</span>
+              </span>
+            )}
+          </span>
+        </span>
+      </Link>
+    </li>
+  );
+}

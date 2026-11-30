@@ -808,6 +808,19 @@ div.f3 div.card-collapse:hover::before {
   .al-entra, .al-vuelve { animation: al-fundido 200ms ease; }
 }
 
+/* La historia de Juana: el acta viaja hasta la parte elegida (solo transform); sin movimiento, cambia directo. */
+.historia-marca { animation: al-fundido 300ms ease both; }
+.historia-aparece { animation: al-fundido 220ms ease both; }
+/* El año de cada capítulo se timbra al llegar; el texto no se mueve. */
+.al-estampa-suave { transform-origin: left center; }
+@media (prefers-reduced-motion: no-preference) {
+  .al-estampa-suave { animation: al-estampa 320ms var(--al-salida) backwards; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .historia-lamina { transition: transform 600ms cubic-bezier(0.77, 0, 0.175, 1); }
+  .historia-marca { animation-delay: 380ms; }
+}
+
 /* Alero: franja de teja con borde de tejas colgando. */
 .alero { height: 1.25rem; background: var(--color-teja); }
 .alero-tejas {

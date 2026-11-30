@@ -1,0 +1,86 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import SectionHeader from "@/components/SectionHeader";
+import Teclas from "../Teclas";
+import { Etiqueta, LineaDeAnios } from "../partes";
+import { canEdit } from "@/lib/auth/roles";
+import { requireSession } from "@/lib/auth/session";
+import { datosCambiados } from "@/lib/data/historias";
+import { historiaLista } from "@/lib/historias";
+import { RESPALDOS, type Respaldo } from "@/lib/historias/tipos";
+
+export const dynamic = "force-dynamic";
+
+type Props = { params: Promise<{ historia: string }> };
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const h = historiaLista((await params).historia);
+  return { title: `${h ? `La historia de ${h.persona.nombre}` : "Historias de la familia"} · Archivo Zamora Balcázar` };
+}
+
+/** La portada: qué se va a leer, cómo, y qué significa cada etiqueta. */
+export default async function PortadaPage({ params }: Props) {
+  const session = await requireSession();
+  const historia = historiaLista((await params).historia);
+  if (!historia) notFound();
+  const base = `/historias/${historia.slug}`;
+  const first = `${base}/${historia.capitulos[0].anio}`;
+  // Solo quien puede editar ve si una ficha cambió después de que se escribió la historia.
+  const cambios = canEdit(session.role) ? await datosCambiados(historia, session.treeId) : [];
+
+  return (
+    <div className="zb album min-h-screen text-ink [color-scheme:light]">
+      <SectionHeader current="historias" />
+      <Teclas izquierda={null} derecha={first} />
+      <main className="mx-auto max-w-3xl px-4 py-8 sm:px-6 lg:py-14">
+        <p className="zb-apoyo font-bold">
+          <Link href="/historias" className="inline-flex min-h-11 items-center underline decoration-2 underline-offset-4 hover:text-teja">
+            Historias de la familia
+          </Link>
+        </p>
+        <h1 className="mt-1 text-balance font-slab text-[2.75rem] font-bold leading-[1.05] sm:text-6xl">{historia.pregunta}</h1>
+        <p className="mt-4 text-[1.25rem] leading-relaxed">{historia.bajada}</p>
+        <div className="mt-6">
+          <LineaDeAnios base={base} capitulos={historia.capitulos} actual={null} />
+        </div>
+        <p className="mt-6">
+          <Link href={first} className="al-mueve inline-flex min-h-14 items-center rounded-full border-4 border-burdeos bg-teja px-10 text-[1.25rem] font-bold text-adobe hover:bg-burdeos">
+            Comenzar →
+          </Link>
+        </p>
+
+        {cambios.length > 0 && (
+          <section aria-label="Datos que cambiaron" className="mt-8 rounded-2xl border-2 border-teja bg-white p-5">
+            <h2 className="font-slab text-[1.25rem] font-bold">Revisa esta historia: cambiaron datos en las fichas</h2>
+            <ul className="mt-2 space-y-1">
+              {cambios.map((c) => (
+                <li key={c.que} className="zb-texto">
+                  <Link href={`/persona/${c.personaId}`} className="inline-flex min-h-11 items-center font-bold underline decoration-2 underline-offset-4 hover:text-teja">
+                    {c.que}
+                  </Link>
+                  : la historia se escribió con {c.antes}; la ficha ahora dice {c.ahora}.
+                </li>
+              ))}
+            </ul>
+            <p className="zb-apoyo mt-2">Este aviso solo lo ven quienes pueden editar.</p>
+          </section>
+        )}
+
+        <section className="mt-10 rounded-2xl border-2 border-line bg-white p-5" aria-label="Cómo saber si algo está probado">
+          <h2 className="font-slab text-[1.5rem] font-bold">Cómo saber si algo está probado</h2>
+          <ul className="mt-3 space-y-3">
+            {(Object.keys(RESPALDOS) as Respaldo[]).map((r) => (
+              <li key={r} className="zb-texto">
+                <span className="-ml-2">
+                  <Etiqueta de={r} />
+                </span>{" "}
+                {RESPALDOS[r].explica}
+              </li>
+            ))}
+          </ul>
+        </section>
+      </main>
+    </div>
+  );
+}

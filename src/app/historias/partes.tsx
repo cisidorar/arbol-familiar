@@ -1,0 +1,46 @@
+// Piezas compartidas por las páginas de la historia.
+
+import Link from "next/link";
+import { RESPALDOS, type Capitulo, type Respaldo } from "@/lib/historias/tipos";
+
+/** Dónde va la lectura. Cada año lleva a su capítulo; "actual" es el que se está leyendo. */
+export function LineaDeAnios({ base, capitulos, actual }: { base: string; capitulos: Capitulo[]; actual: string | null }) {
+  return (
+    <nav aria-label="Capítulos, del más reciente al más antiguo">
+      <ol className="flex items-center justify-between gap-0.5 overflow-x-auto [scrollbar-width:none] sm:justify-start sm:gap-1">
+        {capitulos.map((c, i) => {
+          const here = c.anio === actual;
+          return (
+            <li key={c.anio} className="flex items-center gap-1">
+              <Link
+                href={`${base}/${c.anio}`}
+                aria-current={here ? "step" : undefined}
+                className={`inline-flex min-h-11 items-center rounded-full font-maquina ${
+                  here ? "bg-burdeos px-2.5 text-[1.125rem] text-white sm:px-3.5 sm:text-[1.25rem]" : "px-1 text-base text-gris underline decoration-line decoration-2 underline-offset-4 hover:text-ink hover:decoration-ink sm:px-3"
+                }`}
+              >
+                {c.anio}
+              </Link>
+              {i < capitulos.length - 1 && <span aria-hidden="true" className="hidden h-0.5 w-6 bg-line sm:block" />}
+            </li>
+          );
+        })}
+      </ol>
+    </nav>
+  );
+}
+
+/** De dónde viene lo que se acaba de leer: siempre con palabras. */
+export function Etiqueta({ de }: { de: Respaldo }) {
+  const estilo: Record<Respaldo, string> = {
+    acta: "border-parra text-parra",
+    relato: "border-burdeos text-burdeos",
+    confirmar: "border-teja text-ink",
+    "sin-fuente": "border-gris text-gris",
+  };
+  return (
+    <span title={RESPALDOS[de].explica} className={`ml-2 inline-block whitespace-nowrap rounded-full border-2 bg-white px-2.5 align-baseline text-base font-bold leading-snug ${estilo[de]}`}>
+      {RESPALDOS[de].nombre}
+    </span>
+  );
+}

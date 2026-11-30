@@ -6,6 +6,9 @@ import { FICHA_PHOTO_PREFIX } from "@/lib/privacy";
 import { photosByEntry } from "@/lib/photo-events";
 import SubirActa from "./SubirActa";
 import { splitSources } from "@/lib/source-list";
+import { ageBetween, ageWords } from "@/lib/timeline";
+import { historiaDePersona } from "@/lib/historias";
+import Link from "next/link";
 import { shortJob, uniquePlaceParts } from "@/lib/plain-words";
 import { kindForEntry } from "@/lib/photo-title";
 import AddParticipant, { type NewParticipantPayload } from "./AddParticipant";
@@ -46,6 +49,8 @@ interface TimelineEntry {
   placeInfo?: { name: string; comuna: string | null; region: string | null } | null;
   description: string | null;
   age: number | null;
+  ageExact?: boolean;
+  day?: string | null;
   person: { id: string; name: string } | null;
   sources: TimelineSource[];
   participants?: { id?: string; role: string; name: string; personId: string | null }[];
@@ -293,7 +298,7 @@ function TimelineItem({
           <div className="text-base leading-[20px] text-gris">sin fecha</div>
         )}
         {e.yearEnd != null && <div className="mt-1 font-maquina text-base leading-tight text-gris">–{e.yearEnd}</div>}
-        {e.age != null && e.age > 0 && <div className="mt-1 text-base text-gris">Edad: unos {e.age}</div>}
+        {e.age != null && e.age > 0 && <div className="mt-1 text-base text-gris">Edad: {ageWords({ years: e.age, exact: Boolean(e.ageExact) })}</div>}
       </div>
       {/* Riel de la línea de vida: un punto por hecho, unidos por una línea. */}
       <div className="relative w-5 shrink-0" aria-hidden="true">
@@ -826,9 +831,14 @@ export default function PersonPanel({
 
   // Datos de la persona que se resumen arriba de la ficha.
   const own = (k: string) => person?.timeline.find((t) => t.kind === k && !t.person);
-  const born = own("BIRT")?.year ?? own("BAPM")?.year ?? null;
-  const died = own("DEAT")?.year ?? null;
-  const ageText = !person ? null : person.isLiving ? (born ? `${new Date().getFullYear() - born} años` : null) : born && died && died > born ? `unos ${died - born} años` : null;
+  const birt = own("BIRT");
+  // Sin nacimiento vale el bautismo, pero solo como año: no es el día en que nació.
+  const born = birt?.year != null ? birt : { year: own("BAPM")?.year ?? null };
+  const death = own("DEAT");
+  const now = new Date();
+  const today = { year: now.getFullYear(), day: now.toLocaleDateString("sv") };
+  const lived = !person ? null : ageBetween(born, person.isLiving ? today : death);
+  const ageText = lived && lived.years > 0 ? ageWords(lived) : null;
   const burial = own("BURI");
   const info = burial?.placeInfo ?? null;
   const site = info?.name || cleanPlace(burial?.place) || null;
@@ -1019,7 +1029,7 @@ export default function PersonPanel({
                         {person.isLiving ? (fem ? "Viva" : "Vivo") : fem ? "Fallecida" : person.sex === "M" ? "Fallecido" : "Fallecida/o"}
                       </span>
                       <span className="text-base text-gris">
-                        <span className="font-maquina tabular-nums">{person.isLiving ? (born ? `n. ${born}` : "") : yearsLine(born, died) ?? ""}</span>
+                        <span className="font-maquina tabular-nums">{person.isLiving ? (born.year ? `n. ${born.year}` : "") : yearsLine(born.year, death?.year) ?? ""}</span>
                         {ageText && <> · {ageText}</>}
                       </span>
                     </div>
@@ -1142,6 +1152,11 @@ export default function PersonPanel({
 
                 {/* Acciones: las principales a la vista; el resto, bajo "Más". */}
                 <div>
+                  {historiaDePersona(person.id) && (
+                    <Link href={`/historias/${historiaDePersona(person.id)!.slug}`} className={buttonClass("secundario", "mb-2.5 w-full !border-burdeos !text-burdeos")}>
+                      Leer su historia →
+                    </Link>
+                  )}
                   <div className="flex flex-wrap items-center gap-2.5">
                     {canEdit && (
                       <button onClick={() => setEditing({ startWithNew: false })} className={buttonClass("principal")}>

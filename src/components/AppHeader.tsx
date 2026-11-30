@@ -7,10 +7,11 @@ import UserMenu, { type CurrentUser } from "./UserMenu";
 import Logo from "./Logo";
 import MobileTabBar from "./MobileTabBar";
 
-export type Section = "inicio" | "arbol" | "mapa" | "pendientes" | "cementerios" | "admin";
+export type Section = "inicio" | "historias" | "arbol" | "mapa" | "pendientes" | "cementerios" | "admin";
 
 const NAV: { key: Exclude<Section, "admin">; href: string; label: string; short?: string; adminOnly?: boolean }[] = [
   { key: "inicio", href: "/inicio", label: "Inicio" },
+  { key: "historias", href: "/historias", label: "Historias" },
   { key: "arbol", href: "/", label: "Árbol" },
   { key: "mapa", href: "/mapa", label: "Mapa" },
   { key: "cementerios", href: "/cementerios", label: "Descansan" },
@@ -70,7 +71,7 @@ export default function AppHeader({
             <span className="mb-1 hidden whitespace-nowrap text-sm font-bold uppercase leading-none tracking-[0.1em] text-white/70 md:block">
               Fondo familiar · {count} personas
             </span>
-            <span className="block truncate font-maquina text-base uppercase leading-none tracking-[0.04em] sm:text-xl sm:tracking-[0.06em] xl:text-2xl">
+            <span className="block truncate font-maquina text-base uppercase leading-none tracking-[0.04em] sm:text-xl sm:tracking-[0.06em] 2xl:text-2xl">
               Archivo Zamora Balcázar
             </span>
           </span>
@@ -78,12 +79,12 @@ export default function AppHeader({
 
         {/* En el teléfono, fuera del árbol, el buscador se omite para no alargar el encabezado. */}
         {!hideSearch && (
-          <div className={`${arbol ? "flex" : "hidden xl:flex"} order-last w-full min-w-0 max-w-md items-center sm:order-none sm:ml-auto sm:w-auto sm:min-w-[12rem] sm:flex-1 xl:w-[16rem] xl:flex-none 2xl:w-[26rem]`}>
+          <div className={`${arbol ? "flex" : "hidden xl:flex"} order-last w-full min-w-0 max-w-md items-center sm:order-none sm:ml-auto sm:w-auto sm:min-w-[12rem] sm:flex-1 xl:w-[12rem] xl:flex-none 2xl:w-[16rem] min-[1700px]:w-[26rem]`}>
             <SearchBox onSelect={select} />
           </div>
         )}
         {/* Sin buscador propio (Inicio tiene uno grande en la página), se guarda su sitio para que el menú y los textos no se muevan. */}
-        {hideSearch && <div aria-hidden="true" className="hidden xl:ml-auto xl:block xl:w-[16rem] xl:flex-none 2xl:w-[26rem]" />}
+        {hideSearch && <div aria-hidden="true" className="hidden xl:ml-auto xl:block xl:w-[12rem] xl:flex-none 2xl:w-[16rem] min-[1700px]:w-[26rem]" />}
 
         <nav aria-label="Secciones" className={`${navClass} order-last w-full min-w-0 items-center justify-between gap-0.5 overflow-x-auto [scrollbar-width:none] sm:gap-1 lg:order-none lg:w-auto lg:justify-start`}>
           {NAV.filter((s) => !s.adminOnly || user.role === "admin").map((s) => {
@@ -103,8 +104,8 @@ export default function AppHeader({
                 }
                 className={
                   on
-                    ? "flex min-h-12 shrink-0 items-center rounded-full bg-adobe px-3 text-base text-ink sm:px-4 sm:text-[1.125rem]"
-                    : "flex min-h-12 shrink-0 items-center rounded-full px-3 text-base text-white/90 hover:bg-white/15 hover:text-white sm:px-4 sm:text-[1.125rem]"
+                    ? "flex min-h-12 shrink-0 items-center rounded-full bg-adobe px-2.5 text-base text-ink 2xl:px-4 2xl:text-[1.125rem]"
+                    : "flex min-h-12 shrink-0 items-center rounded-full px-2.5 text-base text-white/90 hover:bg-white/15 hover:text-white 2xl:px-4 2xl:text-[1.125rem]"
                 }
               >
                 {s.short ? (
@@ -126,7 +127,7 @@ export default function AppHeader({
       </div>
       <div className="alero-tejas pointer-events-none absolute inset-x-0 top-full [--tj:var(--color-burdeos)]" aria-hidden="true" />
     </header>
-    <MobileTabBar current={current} isAdmin={user.role === "admin"} pad={!floating} onResetTree={onResetTree} />
+    <MobileTabBar current={current} pad={!floating} onResetTree={onResetTree} />
     </>
   );
 }

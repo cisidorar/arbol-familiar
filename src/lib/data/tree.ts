@@ -16,7 +16,9 @@ import {
   describeEvent,
   displayDateText,
   eventLabel,
+  ageBetween,
   isApproxDate,
+  preciseDay,
   rangeEnd,
   sortTimeline,
   type TimelineEntry,
@@ -342,7 +344,7 @@ type ChildRow = { id: string; name: string; sex: string | null; living: boolean 
 async function reflectChildren(
   timeline: TimelineEntry[],
   children: ChildRow[],
-  opts: { seesAll: boolean; showReview: boolean; ageAt: (year: number | null) => number | null },
+  opts: { seesAll: boolean; showReview: boolean; aged: (year: number | null, day?: string | null) => { age: number | null; ageExact: boolean; day: string | null } },
 ): Promise<void> {
   if (!children.length) return;
   const ids = children.map((c) => c.id);
@@ -394,8 +396,10 @@ async function reflectChildren(
     );
     const births = own.filter((e) => childEventRole(e.event_type, e.event_subtype) === "birth");
     if (born >= 0 && births.length) {
+      const birt = births.find((e) => e.event_type === "BIRT");
       timeline[born] = {
         ...timeline[born],
+        ...(birt ? opts.aged(timeline[born].year, preciseDay(birt.date_from, birt.date_to, birt.date_text)) : {}),
         description: births.find((e) => e.event_type === "BIRT")?.description ?? null,
         participants: births.flatMap((e) => peopleFor(e.id)),
         sources: mergeSources(timeline[born].sources, ...births.map((e) => sourcesFor(e.id))),
@@ -417,7 +421,7 @@ async function reflectChildren(
         title: child.sex === "F" ? "Bautismo de la hija" : child.sex === "M" ? "Bautismo del hijo" : "Bautismo de su hijo/a",
         place: shownPlace(e.place_text, e.place_normalized, e.place_comuna, e.place_region),
         description: e.description,
-        age: opts.ageAt(year),
+        ...opts.aged(year, preciseDay(e.date_from, e.date_to, e.date_text)),
         person: { id: child.id, name: child.name },
         sources: sourcesFor(e.id),
         participants: peopleFor(e.id),
@@ -609,13 +613,15 @@ export async function getPersonDetail(treeId: string, personId: string) {
     [personId],
   );
 
-  const birthYear = (() => {
-    const birt = ownEvents.find((e) => e.event_type === "BIRT");
-    return birt ? yearOf(birt.date_from) : null;
-  })();
+  const birt = ownEvents.find((e) => e.event_type === "BIRT");
+  const birthYear = birt ? yearOf(birt.date_from) : null;
+  const birth = { year: birthYear, day: birt ? preciseDay(birt.date_from, birt.date_to, birt.date_text) : null };
 
-  const ageAt = (year: number | null) =>
-    birthYear != null && year != null ? year - birthYear : null;
+  // La edad que tenía en un hecho y, si se sabe hasta el día, la fecha del hecho.
+  const aged = (year: number | null, day: string | null = null) => {
+    const age = ageBetween(birth, { year, day });
+    return { age: age?.years ?? null, ageExact: age?.exact ?? false, day };
+  };
 
   const timeline: TimelineEntry[] = [];
 
@@ -634,7 +640,7 @@ export async function getPersonDetail(treeId: string, personId: string) {
       ...describeEvent(e.event_type, e.event_subtype, e.description),
       place: shownPlace(e.place_text, e.place_normalized, e.place_comuna, e.place_region),
       placeInfo: placeInfoOf(e.place_text, e.place_normalized, e.place_comuna, e.place_region),
-      age: e.event_type === "BIRT" ? null : ageAt(year),
+      ...(e.event_type === "BIRT" ? { age: null, day: preciseDay(e.date_from, e.date_to, e.date_text) } : aged(year, preciseDay(e.date_from, e.date_to, e.date_text))),
       person: null,
       sources: sourcesOf.get(e.id) ?? [],
       // El hecho tal como se carga en el formulario de edición.
@@ -688,7 +694,7 @@ export async function getPersonDetail(treeId: string, personId: string) {
         title: spouse ? `${label} con` : label,
         place: shownPlace(fe.place_text, fe.place_normalized, fe.place_comuna, fe.place_region),
         description: fe.description,
-        age: ageAt(year),
+        ...aged(year, preciseDay(fe.date_from, fe.date_to, fe.date_text)),
         person: spouse,
         sources: sourcesOf.get(fe.id) ?? [],
         manual: fe.origin === "manual",
@@ -735,7 +741,7 @@ export async function getPersonDetail(treeId: string, personId: string) {
         title: c.sex === "F" ? "Nacimiento de la hija" : c.sex === "M" ? "Nacimiento del hijo" : "Nacimiento de su hijo/a",
         place: shownPlace(c.birth_place ?? null, c.birth_place_normalized ?? null, c.birth_place_comuna ?? null, c.birth_place_region ?? null),
         description: null,
-        age: ageAt(year),
+        ...aged(year),
         person: { id: c.id, name: c.name },
         sources: (c.birth_sources ?? []).map((s: { title: string | null; url: string; quote: string | null }) => ({
           title: s.title ?? s.url,
@@ -760,14 +766,14 @@ export async function getPersonDetail(treeId: string, personId: string) {
         title: spouseSex === "F" ? "Fallecimiento de la esposa" : "Fallecimiento del esposo",
         place: spouseDeathPlace ? shownPlace(spouseDeathPlace.raw, spouseDeathPlace.norm, spouseDeathPlace.comuna, spouseDeathPlace.region) : null,
         description: null,
-        age: ageAt(year),
+        ...aged(year),
         person: spouse,
         sources: [],
       });
     }
   }
 
-  await reflectChildren(timeline, families.flatMap((f) => (f.children ?? []) as ChildRow[]), { seesAll, showReview, ageAt });
+  await reflectChildren(timeline, families.flatMap((f) => (f.children ?? []) as ChildRow[]), { seesAll, showReview, aged });
 
   // Hechos investigados (tabla research_files): se suman a lo que viene
   // del GEDCOM y pueden reemplazar un hecho suyo por una versión mejor contada.
@@ -786,6 +792,7 @@ export async function getPersonDetail(treeId: string, personId: string) {
   }
   const merged = applyResearch(timeline, facts, {
     birthYear,
+    birthDay: birth.day,
     personByUid: (uid) => related.get(uid) ?? null,
     hidden: facts.length ? await hiddenResearchKeys(personId) : undefined,
     editForm: researchFactForm,

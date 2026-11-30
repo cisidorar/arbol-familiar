@@ -40,5 +40,5 @@ export function mergeSources(...lists: TimelineSource[][]): TimelineSource[] {
 
 /** Lo que quien solo lee puede ver del nacimiento de un hijo vivo: quién es y el año. */
 export function onlyYear(e: TimelineEntry): TimelineEntry {
-  return { ...e, dateText: e.year != null ? String(e.year) : null, sortKey: e.year != null ? `${e.year}-01-01` : null, place: null, placeInfo: null, description: null, sources: [], participants: [], photos: [], childApprox: null };
+  return { ...e, dateText: e.year != null ? String(e.year) : null, sortKey: e.year != null ? `${e.year}-01-01` : null, day: null, ageExact: false, place: null, placeInfo: null, description: null, sources: [], participants: [], photos: [], childApprox: null };
 }

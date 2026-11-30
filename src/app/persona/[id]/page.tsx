@@ -7,6 +7,8 @@ import ShareButton from "@/components/ShareButton";
 import FotosActas from "@/components/FotosActas";
 import { FICHA_PHOTO_PREFIX } from "@/lib/privacy";
 import { photosByEntry } from "@/lib/photo-events";
+import { ageBetween, ageWords } from "@/lib/timeline";
+import { historiaDePersona } from "@/lib/historias";
 import { canEdit } from "@/lib/auth/roles";
 import { requireSession } from "@/lib/auth/session";
 import { getFamilyChartData, getPersonDetail } from "@/lib/data/tree";
@@ -85,6 +87,7 @@ export default async function PersonaPage({ params }: { params: Promise<{ id: st
     ]),
   );
   const me = byId.get(id)!;
+  const historia = historiaDePersona(id);
   const pick = (ids: string[]): Person[] => ids.flatMap((x) => (byId.has(x) ? [byId.get(x)!] : []));
   const parents = pick(me.rels.parents);
   const partners = pick(me.rels.spouses);
@@ -99,7 +102,8 @@ export default async function PersonaPage({ params }: { params: Promise<{ id: st
   const near = selfId && selfId !== id ? closeness(chart.map((c) => ({ id: c.id, rels: c.rels })), selfId, id) : null;
   const nearText = showClosenessLine(near, kin) ? closenessLabel(near, near?.rama ? byId.get(near.rama)?.label : null) : null;
 
-  const age = me.birth && me.death ? me.death - me.birth : null;
+  const own = (kind: string) => detail.timeline.find((e) => e.kind === kind && !e.person);
+  const age = me.living ? null : ageBetween(own("BIRT") ?? { year: me.birth }, own("DEAT") ?? { year: me.death });
   const status = me.living ? "Vive" : fallecidoText(me.gender);
   // Primero los hechos con fecha; los que no la tienen van al final.
   const timeline = [...detail.timeline.filter((e) => e.year != null), ...detail.timeline.filter((e) => e.year == null)];
@@ -142,12 +146,17 @@ export default async function PersonaPage({ params }: { params: Promise<{ id: st
             {nearText && <p className="zb-apoyo mt-0.5">{nearText}</p>}
             <h1 className="zb-titulo mt-1">{detail.displayName}</h1>
             <p className="zb-texto mt-2 text-gris">
-              {[years(me), status, age != null && age >= 0 ? `${age} años` : null].filter(Boolean).join(" · ")}
+              {[years(me), status, age && age.years > 0 ? ageWords(age) : null].filter(Boolean).join(" · ")}
             </p>
           </div>
         </header>
 
         <div className="mt-6 flex flex-wrap gap-3 print:hidden">
+          {historia && (
+            <Link href={`/historias/${historia.slug}`} className="inline-flex min-h-12 items-center rounded-full border-2 border-burdeos bg-white px-6 text-[1.125rem] font-bold text-burdeos hover:bg-adobe-2">
+              Leer su historia →
+            </Link>
+          )}
           <ShareButton
             title={`${detail.displayName} · Archivo Zamora Balcázar`}
             text={`Mira la ficha de ${detail.displayName} en el archivo de la familia`}
@@ -241,7 +250,7 @@ export default async function PersonaPage({ params }: { params: Promise<{ id: st
                       )}
                     </p>
                     <p className="zb-apoyo mt-0.5">
-                      {[e.dateText && e.dateText !== String(e.year) ? e.dateText : null, e.place, e.age != null && e.age > 0 ? `a los ${e.age} años` : null]
+                      {[e.dateText && e.dateText !== String(e.year) ? e.dateText : null, e.place, e.age != null && e.age > 0 ? (e.ageExact ? `a los ${e.age} años` : `a los ${e.age} años aprox.`) : null]
                         .filter(Boolean)
                         .join(" · ")}
                     </p>

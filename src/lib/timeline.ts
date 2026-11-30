@@ -29,6 +29,10 @@ export type TimelineEntry = {
   placeInfo?: { name: string; comuna: string | null; region: string | null } | null;
   description: string | null;
   age: number | null;
+  /** La edad salió de dos fechas completas; si no, es solo la resta de los años y puede fallar por uno. */
+  ageExact?: boolean;
+  /** La fecha cuando se sabe hasta el día (aaaa-mm-dd), para calcular edades. */
+  day?: string | null;
   person: { id: string; name: string } | null;
   sources: TimelineSource[];
   /** Personas relacionadas con el hecho (padrinos, testigos…): vinculadas al árbol o solo su nombre. */
@@ -108,6 +112,28 @@ export function describeEvent(
 export function isApproxDate(rawText: string | null): boolean {
   return rawText != null && /^\s*(ABT|EST|CAL)\b/i.test(rawText);
 }
+
+/** La fecha, solo si se sabe hasta el día: ni "1910", ni "sep 1910", ni "aprox.", ni "antes de". */
+export function preciseDay(dateFrom: string | null, dateTo: string | null, rawText: string | null): string | null {
+  return dateFrom && dateFrom === dateTo && !isApproxDate(rawText) ? dateFrom : null;
+}
+
+type AgePoint = { year: number | null; day?: string | null };
+
+/**
+ * Edad cumplida en `at`. Con las dos fechas completas es exacta (cuenta si ya había pasado el cumpleaños); si
+ * falta el día de alguna, es la resta de los años y puede fallar por uno.
+ */
+export function ageBetween(birth: AgePoint | null | undefined, at: AgePoint | null | undefined): { years: number; exact: boolean } | null {
+  if (!birth || !at || birth.year == null || at.year == null) return null;
+  const exact = Boolean(birth.day && at.day);
+  const beforeBirthday = exact && at.day!.slice(5) < birth.day!.slice(5);
+  const years = at.year - birth.year - (beforeBirthday ? 1 : 0);
+  return years < 0 ? null : { years, exact };
+}
+
+/** "97 años", o "unos 98 años" si no se sabe exacto. */
+export const ageWords = (age: { years: number; exact: boolean }) => `${age.exact ? "" : "unos "}${age.years} ${age.years === 1 ? "año" : "años"}`;
 
 /** Año final de un rango, solo si es posterior al inicial. */
 export function rangeEnd(year: number | null, dateTo: string | null): number | null {

@@ -59,6 +59,9 @@ export default function UserMenu({ user }: { user: CurrentUser }) {
           <Link href="/inicio" role="menuitem" className={ITEM}>
             Inicio
           </Link>
+          <Link href="/historias" role="menuitem" className={ITEM}>
+            Historias de la familia
+          </Link>
           <Link href="/" role="menuitem" className={ITEM}>
             Árbol
           </Link>

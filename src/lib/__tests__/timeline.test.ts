@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  ageBetween,
+  ageWords,
   describeEvent,
+  preciseDay,
   displayDateText,
   eventLabel,
   isApproxDate,
@@ -172,5 +175,31 @@ describe("sortTimeline", () => {
     ];
     expect(sortTimeline(all)).toHaveLength(all.length);
     expect(new Set(sortTimeline(all)).size).toBe(all.length);
+  });
+});
+
+describe("edades", () => {
+  const born = { year: 1910, day: "1910-09-29" };
+  it("con las dos fechas completas cuenta si ya había pasado el cumpleaños", () => {
+    expect(ageBetween(born, { year: 2008, day: "2008-01-03" })).toEqual({ years: 97, exact: true });
+    expect(ageBetween(born, { year: 1936, day: "1936-03-07" })).toEqual({ years: 25, exact: true });
+    expect(ageBetween(born, { year: 1936, day: "1936-09-29" })).toEqual({ years: 26, exact: true });
+  });
+  it("sin el día de alguna, resta los años y lo dice como aproximado", () => {
+    const age = ageBetween(born, { year: 2008 });
+    expect(age).toEqual({ years: 98, exact: false });
+    expect(ageWords(age!)).toBe("unos 98 años");
+    expect(ageWords({ years: 1, exact: true })).toBe("1 año");
+  });
+  it("no inventa edades sin años o anteriores al nacimiento", () => {
+    expect(ageBetween({ year: null }, { year: 2008 })).toBeNull();
+    expect(ageBetween(born, null)).toBeNull();
+    expect(ageBetween(born, { year: 1910, day: "1910-01-01" })).toBeNull();
+  });
+  it("solo toma como día completo una fecha exacta", () => {
+    expect(preciseDay("1910-09-29", "1910-09-29", "29 SEP 1910")).toBe("1910-09-29");
+    expect(preciseDay("1910-01-01", "1910-12-31", "1910")).toBeNull();
+    expect(preciseDay("1910-09-29", "1910-09-29", "ABT 29 SEP 1910")).toBeNull();
+    expect(preciseDay(null, "1910-09-29", "BEF 29 SEP 1910")).toBeNull();
   });
 });
