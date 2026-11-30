@@ -454,7 +454,7 @@ export default function TreeApp({ data, user, homeId, selfId }: { data: any[]; u
       <PersonPanel
         personId={selectedId}
         mainId={mainId}
-        homeId={homeId}
+        homeId={selfId ?? null}
         data={data}
         onClose={() => {
           const id = selectedId;

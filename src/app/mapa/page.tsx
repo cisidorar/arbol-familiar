@@ -81,6 +81,7 @@ export default async function MapaPage({ searchParams }: { searchParams: Promise
     <Shell bleed>
       <OriginsMap
         rootId={rootId}
+        selfId={selfId}
         rootName={root.data.label}
         isSelf={rootId === selfId}
         hasSelf={selfId != null}

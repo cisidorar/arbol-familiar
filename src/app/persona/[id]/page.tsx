@@ -164,7 +164,7 @@ export default async function PersonaPage({ params }: { params: Promise<{ id: st
         </div>
 
         {/* Computador: la vida a la izquierda; dónde descansa, familia y notas a la derecha. Teléfono: una columna, dónde descansa primero. */}
-        <div className="mt-8 grid items-start gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <div className="mt-8 grid items-start gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:grid-rows-[auto_auto_1fr]">
         {/* Dónde descansa */}
         {!me.living && (
           <section className="rounded-3xl lg:col-start-2 lg:row-start-1 border-2 border-ink bg-white p-5 sm:p-6" aria-label="Dónde descansa">

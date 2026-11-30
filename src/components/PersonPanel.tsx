@@ -113,6 +113,26 @@ function PersonChip({ name, onClick, color }: { name: string; onClick: () => voi
   );
 }
 
+/** Desde este largo, una transcripción o una explicación se muestra plegada para no tapar la línea de vida. */
+const LONG_QUOTE = 160;
+const LONG_TEXT = 220;
+
+/** La explicación de un hecho: si es larga (suele traer las notas de la investigación), se ven tres líneas. */
+function Detail({ text }: { text: string }) {
+  const [open, setOpen] = useState(false);
+  const long = text.length > LONG_TEXT;
+  return (
+    <div className="mt-1.5">
+      <p className={`whitespace-pre-line text-base text-ink ${long && !open ? "line-clamp-3" : ""}`}>{text}</p>
+      {long && (
+        <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="relative z-10 min-h-11 text-base font-bold text-ink underline decoration-2 underline-offset-4 hover:text-teja">
+          {open ? "Leer menos" : "Leer más"}
+        </button>
+      )}
+    </div>
+  );
+}
+
 function SourceLink({ source, context }: { source: TimelineSource; context?: string }) {
   return (
     <li>
@@ -132,11 +152,18 @@ function SourceLink({ source, context }: { source: TimelineSource; context?: str
           ↗
         </span>
       </a>
-      {source.quote && (
-        <p className="mt-2 rounded-lg bg-adobe-2/60 px-3 py-2 text-base italic leading-relaxed text-gris">
-          “{source.quote}”
-        </p>
-      )}
+      {source.quote &&
+        (source.quote.length <= LONG_QUOTE ? (
+          <p className="mt-2 rounded-lg bg-adobe-2/60 px-3 py-2 text-base italic leading-relaxed text-gris">“{source.quote}”</p>
+        ) : (
+          <details className="group/cita relative z-10 mt-1">
+            <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-base font-bold text-ink underline decoration-2 underline-offset-4 [&::-webkit-details-marker]:hidden">
+              <span className="group-open/cita:hidden">Leer transcripción</span>
+              <span className="hidden group-open/cita:inline">Ocultar transcripción</span>
+            </summary>
+            <p className="al-aparece whitespace-pre-line rounded-lg bg-adobe-2/60 px-3 py-2 text-base italic leading-relaxed text-ink">“{source.quote}”</p>
+          </details>
+        ))}
     </li>
   );
 }
@@ -278,7 +305,7 @@ function TimelineItem({
           />
         )}
         {detail && <p className="mt-1.5 text-base text-ink">{detail}</p>}
-        {e.description && <p className="mt-1.5 whitespace-pre-line text-base text-ink">{e.description}</p>}
+        {e.description && <Detail text={e.description} />}
         {e.participants && e.participants.length > 0 && (
           <ul className="mt-2 flex flex-col items-start gap-1">
             {e.participants.map((part, pi) =>
@@ -389,6 +416,7 @@ export default function PersonPanel({
    *  "Su prima"…) siempre se cuenta desde ella, aunque el árbol esté
    *  centrado en otra persona. Sin cuenta vinculada, se cuenta desde el
    *  tronco actual. */
+  /** La persona del árbol que es quien está mirando (nunca la del centro del árbol): de ella salen los "Tu…" y "tu…". */
   homeId?: string | null;
   data: any[];
   /** Si quien abre la ficha ya sabe cómo llamar al parentesco (la guía de cementerios), se usa el mismo texto en vez de recalcularlo. */
@@ -414,6 +442,9 @@ export default function PersonPanel({
   const [withFamily, setWithFamily] = useState(true);
   // "Más": las acciones menos usadas, para que la línea de vida quede a la vista.
   const [moreOpen, setMoreOpen] = useState(false);
+  const [compact, setCompact] = useState(false);
+  // Los botones de subir fotos aparecen solo cuando administración los pide: si no, se repetían en cada hecho.
+  const [addingPhotos, setAddingPhotos] = useState(false);
   const formRef = useRef<FichaFormHandle>(null);
   /** Guarda la fecha tentativa de un hijo/a; devuelve el error, o null si salió bien. */
   const saveChildDate = async (childId: string, date: string): Promise<string | null> => {
@@ -505,6 +536,8 @@ export default function PersonPanel({
     setJustSaved(false);
     setTab("vida");
     setMoreOpen(false);
+    setCompact(false);
+    setAddingPhotos(false);
     if (!personId) {
       setPerson(null);
       return;
@@ -778,7 +811,8 @@ export default function PersonPanel({
   const meRels = person ? byId.get(person.id)?.rels : null;
   const spouseIds: string[] = meRels?.spouses ?? [];
   const parentIds: string[] = meRels?.parents ?? [];
-  const childIds: string[] = meRels?.children ?? [];
+  // De mayor a menor; sin año conocido, al final.
+  const childIds: string[] = [...((meRels?.children ?? []) as string[])].sort((a, b) => (byId.get(a)?.data?.birth_year ?? 9999) - (byId.get(b)?.data?.birth_year ?? 9999));
   const jobs = (person?.timeline ?? []).filter((t) => t.kind === "OCCU" && !t.person).map((t) => t.title);
   const birthFact = factLines(own("BIRT"));
   const deathFact = person && !person.isLiving ? factLines(own("DEAT")) : null;
@@ -796,13 +830,18 @@ export default function PersonPanel({
     ? spouseIds.length > 1 ? "Parejas" : "Pareja"
     : spouseIds.length > 1 ? "Parejas" : byId.get(spouseIds[0])?.data?.gender === "F" ? "Esposa" : "Esposo";
 
-  const visibleTimeline = (person?.timeline ?? []).filter((e) => person?.isLiving || !(e.kind === "BURI" && !e.person && e.place));
+  // Cada acta va junto a su hecho (se calcula antes: un hecho con foto nunca se oculta).
+  const actas = (person?.media ?? []).filter((m) => m.original_url?.startsWith(FICHA_PHOTO_PREFIX));
+  const placed = photosByEntry(actas, person?.timeline ?? []);
+  const isBlankDeath = (e: TimelineEntry, i: number) =>
+    !e.person && e.kind === "DEAT" && !e.year && !e.dateText && !e.place && !e.description && !e.sources.length && !e.participants?.length && !e.needsReview && !placed.byEntry.has(i);
+  const visibleTimeline = (person?.timeline ?? []).filter(
+    (e, i) => (addingPhotos || !isBlankDeath(e, i)) && (person?.isLiving || !(e.kind === "BURI" && !e.person && e.place)),
+  );
   const ownCount = visibleTimeline.filter((e) => !e.person).length;
   const familyFacts = visibleTimeline.length - ownCount;
   const shownTimeline = withFamily ? visibleTimeline : visibleTimeline.filter((e) => !e.person);
-  // Cada acta va junto a su hecho. La sepultura con lugar no está en la línea de vida: va en el recuadro de arriba.
-  const actas = (person?.media ?? []).filter((m) => m.original_url?.startsWith(FICHA_PHOTO_PREFIX));
-  const placed = photosByEntry(actas, person?.timeline ?? []);
+  // La sepultura con lugar no está en la línea de vida: sus actas van en el recuadro de arriba.
   const burialCard = Boolean(person && !person.isLiving && site && !isCremationPlace(site));
   const photosOf = new Map<TimelineEntry, typeof actas>();
   const burialPhotos: typeof actas = [];
@@ -876,7 +915,7 @@ export default function PersonPanel({
       ref={asideRef}
       tabIndex={-1}
       aria-label={person ? `Ficha de ${person.displayName}` : "Ficha de la persona"}
-      className={`album outline-none fixed right-0 top-0 z-30 flex h-full w-full flex-col border-l-2 border-ink shadow-xl transition-transform duration-300 ease-out sm:top-[72px] sm:h-[calc(100%-72px)] ${editing ? "sm:z-[26]" : "sm:z-[15]"} sm:max-w-[34rem] lg:max-w-[40rem] ${
+      className={`album outline-none fixed right-0 top-0 z-30 flex h-full w-full flex-col border-l-2 border-ink shadow-xl transition-transform duration-300 ease-out sm:top-[72px] sm:h-[calc(100%-72px)] ${editing ? "sm:z-[26]" : "sm:z-[15] sm:pt-[18px]"} sm:max-w-[34rem] lg:max-w-[40rem] ${
         open ? "translate-x-0" : "pointer-events-none translate-x-full"
       }`}
     >
@@ -916,7 +955,16 @@ export default function PersonPanel({
         />
       ) : (
         <>
-          <div className="flex-1 overflow-y-auto">
+          {/* Al bajar, el nombre y "Cerrar" se quedan arriba. Va sobre el contenido (no lo empuja) para que no salte. */}
+          {compact && person && (
+            <div className="al-aparece absolute inset-x-0 top-0 z-20 flex h-14 items-center justify-between gap-3 border-b border-adobe-2 bg-adobe px-5 sm:top-[18px] sm:px-7">
+              <p className="min-w-0 truncate font-slab text-xl font-bold text-ink">{person.displayName}</p>
+              <button type="button" onClick={onClose} aria-label="Cerrar" className="grid h-11 w-11 shrink-0 place-items-center rounded-full border-2 border-ink bg-white text-lg text-ink hover:bg-adobe-2">
+                ✕
+              </button>
+            </div>
+          )}
+          <div className="flex-1 overflow-y-auto" onScroll={(ev) => setCompact(ev.currentTarget.scrollTop > 96)}>
             {/* Encabezado */}
             <div className="px-5 pb-1 pt-4 sm:px-7 sm:pt-6">
               <div className="flex items-start gap-4 sm:gap-5">
@@ -1013,7 +1061,7 @@ export default function PersonPanel({
                           Cómo llegar <span aria-hidden="true">↗</span>
                         </a>
                       )}
-                      {person.canReview && burial?.edit?.id && (
+                      {person.canReview && addingPhotos && burial?.edit?.id && (
                         <div className="basis-full">
                           <SubirActa
                             person={{ id: person.id, name: person.displayName }}
@@ -1036,7 +1084,7 @@ export default function PersonPanel({
                   ) : canEdit ? (
                     <button
                       onClick={() => setEditing({ startWithNew: true })}
-                      className="flex min-h-12 w-full items-center gap-2 rounded-2xl border-2 border-dashed border-ink/40 px-5 py-4 text-base text-ink hover:border-ink hover:bg-white"
+                      className="inline-flex min-h-11 items-center gap-2 text-base font-bold text-ink underline decoration-2 underline-offset-4 hover:text-teja"
                     >
                       <span aria-hidden="true">+</span> Agregar dónde está sepultad{fem ? "a" : person.sex === "M" ? "o" : "a/o"}
                     </button>
@@ -1063,11 +1111,11 @@ export default function PersonPanel({
                     );
                   // Con un solo dato, una sola columna; con más, de a dos (y se rellena el hueco si queda uno suelto).
                   const single = cells.length === 1;
-                  if (!single && cells.length % 2 === 1) cells.push(<div key="pad" />);
+                  const odd = !single && cells.length % 2 === 1;
                   return (
                     <div className={`grid ${single ? "grid-cols-1" : "grid-cols-2"} gap-px overflow-hidden rounded-2xl border-2 border-adobe-2 bg-adobe-2`}>
                       {cells.map((c, i) => (
-                        <div key={i} className="bg-white p-3 sm:p-5">{c}</div>
+                        <div key={i} className={`bg-white px-3 py-2.5 sm:px-4 ${odd && i === cells.length - 1 ? "col-span-2" : ""}`}>{c}</div>
                       ))}
                     </div>
                   );
@@ -1112,7 +1160,7 @@ export default function PersonPanel({
 
             {/* Pestañas */}
             {person && (
-              <div role="tablist" className="sticky top-0 z-10 mt-1 flex gap-1 overflow-x-auto border-b-2 border-adobe-2 bg-adobe px-4 sm:px-6">
+              <div role="tablist" className={`${compact ? "top-14" : "top-0"} sticky z-10 mt-1 flex gap-1 overflow-x-auto border-b-2 border-adobe-2 bg-adobe px-4 sm:px-6`}>
                 {([["vida", "Línea de vida", visibleTimeline.length], ["familia", "Familia", familyCount], ["fuentes", "Fuentes", sourcesAll.length]] as const).map(([key, label, n]) => (
                   <button
                     key={key}
@@ -1150,7 +1198,15 @@ export default function PersonPanel({
                   </div>
                 )}
                 {person.canReview && (
-                  <div className="px-5 pt-4 sm:px-7">
+                  <div className="flex flex-wrap items-center gap-x-3 px-5 pt-4 sm:px-7">
+                    <button type="button" aria-pressed={addingPhotos} onClick={() => setAddingPhotos((v) => !v)} className={buttonClass("secundario", "!min-h-11 !px-4 !py-1 !text-base")}>
+                      {addingPhotos ? "Terminar de agregar" : "Agregar actas"}
+                    </button>
+                    {addingPhotos && <p className="text-base text-gris">Toca «Subir foto» en el hecho que corresponda.</p>}
+                  </div>
+                )}
+                {person.canReview && addingPhotos && (
+                  <div className="px-5 sm:px-7">
                     <SubirActa person={{ id: person.id, name: person.displayName }} label="Subir un acta que no es de un hecho de la lista" onSaved={reloadPhotos} />
                   </div>
                 )}
@@ -1171,7 +1227,7 @@ export default function PersonPanel({
                   {shownTimeline.map((e, i) => (
                     <TimelineItem
                       photos={photosOf.get(e) ?? (e.photos?.length ? e.photos : undefined)}
-                      upload={person.canReview ? { person: { id: person.id, name: person.displayName }, onSaved: reloadPhotos } : undefined}
+                      upload={person.canReview && addingPhotos ? { person: { id: person.id, name: person.displayName }, onSaved: reloadPhotos } : undefined}
                       key={e.edit?.id ?? e.edit?.research ?? i}
                       entry={e}
                       accentColor={accentColor}

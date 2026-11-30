@@ -109,6 +109,8 @@ function PersonRow({ a, sex, third, onOpen, children }: { a: Ancestor; sex?: str
 export default function OriginsMap(props: {
   rootId: string;
   rootName: string;
+  /** La persona del árbol que es quien mira (para decir el parentesco en la ficha). */
+  selfId: string | null;
   /** El mapa es el de la persona vinculada al usuario. */
   isSelf: boolean;
   /** El usuario está vinculado a alguien (para ofrecer "volver a mi mapa"). */
@@ -749,7 +751,7 @@ export default function OriginsMap(props: {
       <PersonPanel
         personId={selectedId}
         mainId={selectedId}
-        homeId={props.rootId}
+        homeId={props.selfId}
         data={treeData}
         onClose={() => setSelectedId(null)}
         onNavigate={setSelectedId}
