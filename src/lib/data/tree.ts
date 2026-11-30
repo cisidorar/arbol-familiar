@@ -400,6 +400,7 @@ async function reflectChildren(
         participants: births.flatMap((e) => peopleFor(e.id)),
         sources: mergeSources(timeline[born].sources, ...births.map((e) => sourcesFor(e.id))),
         photos: births.flatMap((e) => photos.get(e.id) ?? []),
+        childEvent: { id: (births.find((e) => e.event_type === "BIRT") ?? births[0]).id as string, person: { id: child.id, name: child.name } },
       };
     }
     for (const e of own.filter((x) => childEventRole(x.event_type, x.event_subtype) === "baptism")) {
@@ -421,6 +422,7 @@ async function reflectChildren(
         sources: sourcesFor(e.id),
         participants: peopleFor(e.id),
         photos: photos.get(e.id) ?? [],
+        childEvent: { id: e.id as string, person: { id: child.id, name: child.name } },
       });
     }
   }

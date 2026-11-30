@@ -47,6 +47,8 @@ export type TimelineEntry = {
   manual?: boolean;
   /** Fotos de actas que llegan con el hecho porque son de otra ficha (el nacimiento o bautismo de un hijo/a). */
   photos?: import("./child-facts").FactPhoto[];
+  /** En el nacimiento o bautismo de un hijo/a: el hecho de su ficha al que se vincula una foto subida desde aquí. */
+  childEvent?: { id: string; person: { id: string; name: string } };
   /** Nacimiento de un hijo/a sin fecha propia: se le puede anotar una tentativa (solo en la ficha de los padres). */
   childApprox?: { childId: string; date: string } | null;
 };

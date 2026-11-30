@@ -32,6 +32,7 @@ interface TimelineSource {
 }
 
 interface TimelineEntry {
+  childEvent?: { id: string; person: { id: string; name: string } };
   /** Fotos que llegan con el hecho porque son de otra ficha (el nacimiento o bautismo de un hijo/a). */
   photos?: { id: string; original_url: string | null; title: string | null; transcription?: string | null; source_url?: string | null }[];
   year: number | null;
@@ -371,6 +372,18 @@ function TimelineItem({
             // Un matrimonio es de los dos: se ofrece dejarlo también en la otra ficha.
             partner={e.kind === "MARR" ? e.person : null}
             label={photos ? "Subir otra foto" : "Subir foto del acta"}
+            onSaved={upload.onSaved}
+          />
+        )}
+        {/* El acta del nacimiento o bautismo de un hijo/a se guarda en su ficha; desde ahí se ve también en la de sus padres. */}
+        {upload && !e.edit?.id && e.childEvent && (
+          <SubirActa
+            person={e.childEvent.person}
+            eventId={e.childEvent.id}
+            kind={e.kind === "CHILD_BAPM" ? "bautizo" : "nacimiento"}
+            year={e.year}
+            source={e.sources.find((s) => s.url)?.url ?? null}
+            label={`${e.photos?.length ? "Subir otra foto" : "Subir foto del acta"} (queda en la ficha de ${e.childEvent.person.name.split(" ")[0]})`}
             onSaved={upload.onSaved}
           />
         )}
