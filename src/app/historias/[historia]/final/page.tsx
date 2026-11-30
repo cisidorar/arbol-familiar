@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import SectionHeader from "@/components/SectionHeader";
 import Teclas from "../../Teclas";
+import Paso, { VOLVER } from "../../Paso";
 import { requireSession } from "@/lib/auth/session";
 import { historiaLista } from "@/lib/historias";
 
@@ -25,39 +26,41 @@ export default async function FinalPage({ params }: Props) {
   // El mensaje no lleva datos de nadie: la persona escribe lo suyo y elige a quién mandarlo.
   const message = encodeURIComponent(`Leí la historia de ${historia.persona.nombre} y sé algo más: `);
   return (
-    <div className="zb album min-h-screen text-ink [color-scheme:light]">
-      <SectionHeader current="historias" />
-      <Teclas izquierda={last} derecha={null} />
-      <main className="mx-auto max-w-3xl px-4 py-8 sm:px-6 lg:py-14">
-        <h1 className="font-slab text-[2.75rem] font-bold leading-[1.05] sm:text-6xl">¿Sabes algo más?</h1>
-        <p className="mt-4 text-[1.25rem] leading-relaxed">
-          {historia.final.intro}
-        </p>
-        <ul className="mt-6 space-y-3">
-          {historia.final.preguntas.map((q) => (
-            <li key={q} className="rounded-2xl border-2 border-line bg-white p-4 text-[1.125rem] leading-snug">
-              {q}
-            </li>
-          ))}
-        </ul>
-        <p className="mt-7">
-          <a href={`https://wa.me/?text=${message}`} target="_blank" rel="noopener noreferrer" className="al-mueve inline-flex min-h-14 items-center rounded-full bg-teja px-8 text-[1.25rem] font-bold text-white hover:bg-burdeos">
-            Yo sé algo: escribir por WhatsApp ↗
-          </a>
-        </p>
-        <p className="zb-apoyo mt-2">Se abre WhatsApp: tú escribes tu recuerdo y eliges a quién enviarlo. El archivo no guarda nada.</p>
-        <nav aria-label="Seguir" className="mt-10 flex flex-wrap gap-3 border-t-2 border-line pt-5">
-          <Link href={base} className="inline-flex min-h-12 items-center rounded-full border-2 border-ink bg-white px-6 text-[1.125rem] font-bold hover:bg-adobe-2">
-            Leer desde el comienzo
-          </Link>
-          <Link href={`/persona/${historia.persona.id}`} className="inline-flex min-h-12 items-center rounded-full border-2 border-ink bg-white px-6 text-[1.125rem] font-bold hover:bg-adobe-2">
-            Ver la ficha de {historia.persona.nombre}
-          </Link>
-          <Link href="/historias" className="inline-flex min-h-12 items-center rounded-full border-2 border-ink bg-white px-6 text-[1.125rem] font-bold hover:bg-adobe-2">
-            Otras historias
-          </Link>
-        </nav>
-      </main>
-    </div>
+    <Paso>
+      <div className="historia-pagina zb album min-h-screen text-ink [color-scheme:light]">
+        <SectionHeader current="historias" />
+        <Teclas izquierda={last} derecha={null} />
+        <main className="mx-auto max-w-3xl px-4 py-8 sm:px-6 lg:py-14">
+          <h1 className="font-slab text-[2.75rem] font-bold leading-[1.05] sm:text-6xl">¿Sabes algo más?</h1>
+          <p className="mt-4 text-[1.25rem] leading-relaxed">
+            {historia.final.intro}
+          </p>
+          <ul className="mt-6 space-y-3">
+            {historia.final.preguntas.map((q) => (
+              <li key={q} className="rounded-2xl border-2 border-line bg-white p-4 text-[1.125rem] leading-snug">
+                {q}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-7">
+            <a href={`https://wa.me/?text=${message}`} target="_blank" rel="noopener noreferrer" className="al-mueve inline-flex min-h-14 items-center rounded-full bg-teja px-8 text-[1.25rem] font-bold text-white hover:bg-burdeos">
+              Yo sé algo: escribir por WhatsApp ↗
+            </a>
+          </p>
+          <p className="zb-apoyo mt-2">Se abre WhatsApp: tú escribes tu recuerdo y eliges a quién enviarlo. El archivo no guarda nada.</p>
+          <nav aria-label="Seguir" className="mt-10 flex flex-wrap gap-3 border-t-2 border-line pt-5">
+            <Link href={base} transitionTypes={VOLVER} className="inline-flex min-h-12 items-center rounded-full border-2 border-ink bg-white px-6 text-[1.125rem] font-bold hover:bg-adobe-2">
+              Leer desde el comienzo
+            </Link>
+            <Link href={`/persona/${historia.persona.id}`} className="inline-flex min-h-12 items-center rounded-full border-2 border-ink bg-white px-6 text-[1.125rem] font-bold hover:bg-adobe-2">
+              Ver la ficha de {historia.persona.nombre}
+            </Link>
+            <Link href="/historias" className="inline-flex min-h-12 items-center rounded-full border-2 border-ink bg-white px-6 text-[1.125rem] font-bold hover:bg-adobe-2">
+              Otras historias
+            </Link>
+          </nav>
+        </main>
+      </div>
+    </Paso>
   );
 }

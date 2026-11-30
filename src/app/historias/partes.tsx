@@ -1,26 +1,42 @@
 // Piezas compartidas por las páginas de la historia.
 
 import Link from "next/link";
+import { ViewTransition } from "react";
+import Espera from "./Espera";
+import { ATRAS, VOLVER } from "./Paso";
 import { RESPALDOS, type Capitulo, type Respaldo } from "@/lib/historias/tipos";
 
 /** Dónde va la lectura. Cada año lleva a su capítulo; "actual" es el que se está leyendo. */
 export function LineaDeAnios({ base, capitulos, actual }: { base: string; capitulos: Capitulo[]; actual: string | null }) {
+  const aqui = capitulos.findIndex((c) => c.anio === actual);
   return (
-    <nav aria-label="Capítulos, del más reciente al más antiguo">
+    <nav className="historia-linea" aria-label="Capítulos, del más reciente al más antiguo">
       <ol className="flex items-center justify-between gap-0.5 overflow-x-auto [scrollbar-width:none] sm:justify-start sm:gap-1">
         {capitulos.map((c, i) => {
           const here = c.anio === actual;
+          const enlace = (
+            <Link
+              href={`${base}/${c.anio}`}
+              transitionTypes={i > aqui ? ATRAS : VOLVER}
+              aria-current={here ? "step" : undefined}
+              className={`relative inline-flex min-h-11 items-center rounded-full font-maquina ${
+                here ? "bg-burdeos px-2.5 text-[1.125rem] text-white sm:px-3.5 sm:text-[1.25rem]" : "px-1 text-base text-gris underline decoration-line decoration-2 underline-offset-4 hover:text-ink hover:decoration-ink sm:px-3"
+              }`}
+            >
+              {c.anio}
+              {!here && <Espera />}
+            </Link>
+          );
           return (
             <li key={c.anio} className="flex items-center gap-1">
-              <Link
-                href={`${base}/${c.anio}`}
-                aria-current={here ? "step" : undefined}
-                className={`inline-flex min-h-11 items-center rounded-full font-maquina ${
-                  here ? "bg-burdeos px-2.5 text-[1.125rem] text-white sm:px-3.5 sm:text-[1.25rem]" : "px-1 text-base text-gris underline decoration-line decoration-2 underline-offset-4 hover:text-ink hover:decoration-ink sm:px-3"
-                }`}
-              >
-                {c.anio}
-              </Link>
+              {/* La marca del año actual viaja por la línea hasta el siguiente. */}
+              {here ? (
+                <ViewTransition name="historia-pildora" share="historia-pildora" default="none">
+                  {enlace}
+                </ViewTransition>
+              ) : (
+                enlace
+              )}
               {i < capitulos.length - 1 && <span aria-hidden="true" className="hidden h-0.5 w-6 bg-line sm:block" />}
             </li>
           );

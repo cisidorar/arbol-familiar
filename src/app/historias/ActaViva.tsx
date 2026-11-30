@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { zoomFor, type Size } from "@/lib/historias/zoom";
 import type { Lamina } from "@/lib/historias/tipos";
 
@@ -44,10 +44,13 @@ export default function ActaViva({
   const [elegido, setElegido] = useState<string | null>(null);
   const [marco, setMarco] = useState<Size>({ width: 0, height: 0 });
   const [rota, setRota] = useState(false);
+  // El movimiento vale solo para los acercamientos: se activa cuando la imagen ya está en su sitio.
+  const [animar, setAnimar] = useState(false);
   const marcoRef = useRef<HTMLDivElement>(null);
   const actual = detalles.find((d) => d.clave === elegido) ?? null;
 
-  useEffect(() => {
+  // Antes de pintar, para que al cambiar de capítulo la imagen aparezca ya centrada.
+  useLayoutEffect(() => {
     const el = marcoRef.current;
     if (!el) return;
     const medir = () => setMarco({ width: el.clientWidth, height: el.clientHeight });
@@ -56,6 +59,13 @@ export default function ActaViva({
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
+
+  const medido = marco.width > 0;
+  useEffect(() => {
+    if (!medido) return;
+    const id = requestAnimationFrame(() => requestAnimationFrame(() => setAnimar(true)));
+    return () => cancelAnimationFrame(id);
+  }, [medido]);
 
   const vista = zoomFor(marco, imagen, actual?.zona ?? null);
 
@@ -75,7 +85,7 @@ export default function ActaViva({
             <p className="zb-texto p-6 text-white">{palabras.rota}</p>
           ) : (
             <div
-              className="historia-lamina absolute left-0 top-0 w-full origin-top-left"
+              className={`absolute left-0 top-0 w-full origin-top-left ${animar ? "historia-lamina" : ""} ${medido ? "" : "invisible"}`}
               style={{ transform: `translate(${vista.x}px, ${vista.y}px) scale(${vista.scale})` }}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}

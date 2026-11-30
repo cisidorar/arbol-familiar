@@ -811,15 +811,48 @@ div.f3 div.card-collapse:hover::before {
 /* La historia de Juana: el acta viaja hasta la parte elegida (solo transform); sin movimiento, cambia directo. */
 .historia-marca { animation: al-fundido 300ms ease both; }
 .historia-aparece { animation: al-fundido 220ms ease both; }
-/* El año de cada capítulo se timbra al llegar; el texto no se mueve. */
-.al-estampa-suave { transform-origin: left center; }
-@media (prefers-reduced-motion: no-preference) {
-  .al-estampa-suave { animation: al-estampa 320ms var(--al-salida) backwards; }
-}
 @media (prefers-reduced-motion: no-preference) {
   .historia-lamina { transition: transform 600ms cubic-bezier(0.77, 0, 0.175, 1); }
   .historia-marca { animation-delay: 380ms; }
 }
+
+/* El paso de un año a otro (ver historias/Paso.tsx). Lo viejo se va rápido; lo nuevo llega con más calma.
+   El menú y la barra del teléfono quedan quietos y por encima, como punto fijo. */
+.historia-pagina > header { view-transition-name: historia-cabecera; }
+.historia-pagina .zb-tabbar { view-transition-name: historia-barra; }
+.historia-linea { view-transition-name: historia-linea; }
+::view-transition-group(historia-cabecera), ::view-transition-group(historia-barra) { animation: none; z-index: 100; }
+::view-transition-group(historia-linea) { animation: none; z-index: 1; }
+::view-transition-old(historia-cabecera), ::view-transition-old(historia-barra), ::view-transition-old(historia-linea) { display: none; }
+::view-transition-new(historia-cabecera), ::view-transition-new(historia-barra), ::view-transition-new(historia-linea) { animation: none; }
+/* Mientras se cruzan las dos páginas, detrás queda el color del álbum y no un destello blanco. */
+:root:has(.historia-pagina)::view-transition { background: var(--color-adobe); }
+/* Se puede tocar mientras dura: nadie queda esperando a la animación. */
+::view-transition { pointer-events: none; }
+::view-transition-group(.historia-pildora) { z-index: 2; animation-duration: 1ms; }
+::view-transition-old(.historia-atras), ::view-transition-old(.historia-volver) { animation: historia-fundido-sale 140ms ease-out both; }
+::view-transition-new(.historia-atras), ::view-transition-new(.historia-volver) { animation: historia-fundido 220ms ease-out 80ms both; }
+@keyframes historia-fundido { from { opacity: 0; } }
+@keyframes historia-fundido-sale { to { opacity: 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-group(.historia-pildora) { animation-duration: 360ms; animation-timing-function: cubic-bezier(0.77, 0, 0.175, 1); }
+  ::view-transition-old(.historia-atras) { animation: historia-sale-izq 170ms var(--al-salida) both; }
+  ::view-transition-new(.historia-atras) { animation: historia-entra-der 340ms var(--al-salida) 90ms both; }
+  ::view-transition-old(.historia-volver) { animation: historia-sale-der 170ms var(--al-salida) both; }
+  ::view-transition-new(.historia-volver) { animation: historia-entra-izq 340ms var(--al-salida) 90ms both; }
+}
+@keyframes historia-sale-izq { to { opacity: 0; transform: translateX(-3rem); } }
+@keyframes historia-sale-der { to { opacity: 0; transform: translateX(3rem); } }
+@keyframes historia-entra-der { from { opacity: 0; transform: translateX(4rem); } }
+@keyframes historia-entra-izq { from { opacity: 0; transform: translateX(-4rem); } }
+
+/* Señal de "ya voy" dentro de un enlace: una raya que aparece solo si la espera pasa de 150 ms. */
+.historia-espera { position: absolute; left: 18%; right: 18%; bottom: 0.3rem; height: 3px; border-radius: 2px; background: currentColor; opacity: 0; pointer-events: none; }
+.historia-espera-activa { animation: historia-fundido 200ms ease 150ms both; opacity: 0.8; }
+@media (prefers-reduced-motion: no-preference) {
+  .historia-espera-activa { animation: historia-fundido 200ms ease 150ms both, historia-pulso 900ms ease-in-out 350ms infinite alternate; }
+}
+@keyframes historia-pulso { to { transform: scaleX(0.35); } }
 
 /* Alero: franja de teja con borde de tejas colgando. */
 .alero { height: 1.25rem; background: var(--color-teja); }
