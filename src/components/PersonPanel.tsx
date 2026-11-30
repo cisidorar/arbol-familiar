@@ -478,7 +478,6 @@ export default function PersonPanel({
   const [moreOpen, setMoreOpen] = useState(false);
   const [compact, setCompact] = useState(false);
   // Los botones de subir fotos aparecen solo cuando administración los pide: si no, se repetían en cada hecho.
-  const [addingPhotos, setAddingPhotos] = useState(false);
   const formRef = useRef<FichaFormHandle>(null);
   /** Guarda la fecha tentativa de un hijo/a; devuelve el error, o null si salió bien. */
   const saveChildDate = async (childId: string, date: string): Promise<string | null> => {
@@ -571,7 +570,6 @@ export default function PersonPanel({
     setTab("vida");
     setMoreOpen(false);
     setCompact(false);
-    setAddingPhotos(false);
     if (!personId) {
       setPerson(null);
       return;
@@ -875,7 +873,7 @@ export default function PersonPanel({
   const isBlankDeath = (e: TimelineEntry, i: number) =>
     !e.person && e.kind === "DEAT" && !e.year && !e.dateText && !e.place && !e.description && !e.sources.length && !e.participants?.length && !e.needsReview && !placed.byEntry.has(i);
   const visibleTimeline = (person?.timeline ?? []).filter(
-    (e, i) => (addingPhotos || !isBlankDeath(e, i)) && (person?.isLiving || !(e.kind === "BURI" && !e.person && e.place)),
+    (e, i) => !isBlankDeath(e, i) && (person?.isLiving || !(e.kind === "BURI" && !e.person && e.place)),
   );
   const ownCount = visibleTimeline.filter((e) => !e.person).length;
   const familyFacts = visibleTimeline.length - ownCount;
@@ -1090,7 +1088,7 @@ export default function PersonPanel({
                           )}
                         </div>
                       )}
-                      {person.canReview && addingPhotos && burial?.edit?.id && (
+                      {person.canReview && burial?.edit?.id && (
                         <div className="basis-full">
                           <SubirActa
                             person={{ id: person.id, name: person.displayName }}
@@ -1194,7 +1192,7 @@ export default function PersonPanel({
 
             {/* Pestañas */}
             {person && (
-              <div role="tablist" className={`${compact ? "top-14" : "top-0"} sticky z-10 mt-1 flex gap-1 overflow-x-auto border-b-2 border-adobe-2 bg-adobe px-4 sm:px-6`}>
+              <div role="tablist" className={`${compact ? "top-14" : "top-0"} sticky z-[15] mt-1 flex gap-1 overflow-x-auto border-b-2 border-adobe-2 bg-adobe px-4 sm:px-6`}>
                 {([["vida", "Línea de vida", visibleTimeline.length], ["familia", "Familia", familyCount], ["fuentes", "Fuentes", sourcesCount]] as const).map(([key, label, n]) => (
                   <button
                     key={key}
@@ -1231,11 +1229,6 @@ export default function PersonPanel({
                     <FotosActas fotos={otherPhotos} conTitulo />
                   </div>
                 )}
-                {person.canReview && addingPhotos && (
-                  <div className="px-5 sm:px-7">
-                    <SubirActa person={{ id: person.id, name: person.displayName }} label="Subir un acta que no es de un hecho de la lista" onSaved={reloadPhotos} />
-                  </div>
-                )}
                 <div className="flex flex-wrap items-center justify-between gap-3 px-5 pb-1 pt-3 sm:px-7">
                   <p className="text-base text-gris">
                     {visibleTimeline.length === 1 ? "1 hecho" : `${visibleTimeline.length} hechos`}
@@ -1248,21 +1241,12 @@ export default function PersonPanel({
                     </label>
                   )}
                 </div>
-                {/* Para administración, después del conteo: no empuja la historia hacia abajo. */}
-                {person.canReview && (
-                  <div className="flex flex-wrap items-center gap-x-3 px-5 pt-1 sm:px-7">
-                    <button type="button" aria-pressed={addingPhotos} onClick={() => setAddingPhotos((v) => !v)} className="min-h-11 text-base font-bold text-ink underline decoration-2 underline-offset-4 hover:text-teja">
-                      {addingPhotos ? "Terminar de agregar actas" : "Agregar actas"}
-                    </button>
-                    {addingPhotos && <p className="text-base text-gris">Toca «Subir foto» en el hecho que corresponda.</p>}
-                  </div>
-                )}
                 <ul className="pb-2 pt-3">
                   {shownTimeline.length === 0 && <li className="px-7 py-5 text-base text-gris">Sin hechos registrados</li>}
                   {shownTimeline.map((e, i) => (
                     <TimelineItem
                       photos={photosOf.get(e) ?? (e.photos?.length ? e.photos : undefined)}
-                      upload={person.canReview && addingPhotos ? { person: { id: person.id, name: person.displayName }, onSaved: reloadPhotos } : undefined}
+                      upload={person.canReview ? { person: { id: person.id, name: person.displayName }, onSaved: reloadPhotos } : undefined}
                       key={e.edit?.id ?? e.edit?.research ?? i}
                       entry={e}
                       accentColor={accentColor}
@@ -1274,6 +1258,11 @@ export default function PersonPanel({
                     />
                   ))}
                 </ul>
+                {person.canReview && (
+                  <div className="px-5 pb-4 sm:px-7">
+                    <SubirActa key={person.id} person={{ id: person.id, name: person.displayName }} label="Subir un acta que no es de un hecho de la lista" onSaved={reloadPhotos} />
+                  </div>
+                )}
               </>
             )}
 

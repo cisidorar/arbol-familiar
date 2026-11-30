@@ -135,11 +135,11 @@ Toda la app (inicio, fichas, cementerios, mapa, pendientes, administración, por
 - Solo administración. En cada hecho guardado, "Subir foto del acta": la foto queda vinculada a ese hecho (el vínculo manda sobre el título). Viene propuesto el tipo, el año y el origen (la fuente del hecho); en un matrimonio se ofrece dejarla también en la ficha de la pareja.
 
 **En la ficha de los padres:**
-- El nacimiento y el bautismo se registran una sola vez, en la ficha del hijo/a; la de sus padres los refleja con detalle, padrinos, fuentes y fotos (`child-facts.ts`). Con "Agregar actas" se puede subir la foto desde cualquiera de las dos: siempre se guarda en el hecho del hijo/a. De un hijo vivo, quien solo lee ve solo el año.
+- El nacimiento y el bautismo se registran una sola vez, en la ficha del hijo/a; la de sus padres los refleja con detalle, padrinos, fuentes y fotos (`child-facts.ts`). Se puede subir la foto desde cualquiera de las dos: siempre se guarda en el hecho del hijo/a. De un hijo vivo, quien solo lee ve solo el año.
 
 **Orden de la ficha:**
 - El parentesco ("Tu…") se calcula siempre desde quien mira, nunca desde el centro del árbol.
-- Transcripciones y explicaciones largas van plegadas ("Leer transcripción", "Leer más"). Al bajar, nombre y "Cerrar" se quedan arriba. Los botones de subir actas aparecen al tocar "Agregar actas". Una defunción sin ningún dato no se muestra.
+- Transcripciones y explicaciones largas van plegadas ("Leer transcripción", "Leer más"). Al bajar, nombre y "Cerrar" se quedan arriba. Quien administra ve siempre "Subir foto" en cada hecho: escondido tras un enlace no se encontraba. Una defunción sin ningún dato no se muestra.
 
 **Claridad en el árbol y las fichas:**
 - Tocar una tarjeta solo abre la ficha; las ramas se abren con sus botones.
