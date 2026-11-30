@@ -366,7 +366,7 @@ function TimelineItem({
             )}
           </ul>
         )}
-        {photos && <FotosActas fotos={photos} enHecho />}
+        {photos && <FotosActas fotos={photos} enHecho borrado={upload ? { persona: upload.person, onDeleted: upload.onSaved } : undefined} />}
         {upload && e.edit?.id && (
           <SubirActa
             person={upload.person}
@@ -1104,7 +1104,7 @@ export default function PersonPanel({
                       {/* Las actas de la sepultura, en su propia fila para no apretar los datos. */}
                       {burialPhotos.length > 0 && (
                         <div className="basis-full">
-                          <FotosActas fotos={burialPhotos} enHecho />
+                          <FotosActas fotos={burialPhotos} enHecho borrado={person.canReview ? { persona: { id: person.id, name: person.displayName }, onDeleted: reloadPhotos } : undefined} />
                         </div>
                       )}
                     </div>
@@ -1226,7 +1226,7 @@ export default function PersonPanel({
                 {otherPhotos.length > 0 && (
                   <div className="border-b-2 border-adobe-2 px-5 py-4 sm:px-7">
                     <p className="text-base font-bold uppercase tracking-wide text-gris">{otherPhotos.length < actas.length ? "Otras fotos de actas" : "Fotos de actas"}</p>
-                    <FotosActas fotos={otherPhotos} conTitulo />
+                    <FotosActas fotos={otherPhotos} conTitulo borrado={person.canReview ? { persona: { id: person.id, name: person.displayName }, onDeleted: reloadPhotos } : undefined} />
                   </div>
                 )}
                 <div className="flex flex-wrap items-center justify-between gap-3 px-5 pb-1 pt-3 sm:px-7">
@@ -1363,7 +1363,7 @@ export default function PersonPanel({
                   return (
                     <div className="mb-6">
                       <h3 className="mb-3 text-base font-bold text-ink">Fotos de actas y documentos</h3>
-                      <FotosActas fotos={fotos} conTitulo />
+                      <FotosActas fotos={fotos} conTitulo borrado={person.canReview ? { persona: { id: person.id, name: person.displayName }, onDeleted: reloadPhotos } : undefined} />
                     </div>
                   );
                 })()}

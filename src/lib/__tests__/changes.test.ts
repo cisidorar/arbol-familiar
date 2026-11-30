@@ -82,3 +82,11 @@ describe("eliminar a una persona", () => {
     expect(r.details).toContain("Nombres: José");
   });
 });
+
+describe("fotos eliminadas en el historial", () => {
+  it("dice si se eliminó o si solo se quitó de una ficha", () => {
+    const snap = { photoRemoved: "Matrimonio de Ana, 1900", photoStays: false };
+    expect(describeChange({ entity: "person", action: "update", before: snap, after: snap })).toEqual({ summary: "eliminó una foto de", details: ["Matrimonio de Ana, 1900"] });
+    expect(describeChange({ entity: "person", action: "update", before: snap, after: { ...snap, photoStays: true } }).summary).toBe("quitó una foto de la ficha de");
+  });
+});

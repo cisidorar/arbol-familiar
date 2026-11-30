@@ -139,7 +139,7 @@ Toda la app (inicio, fichas, cementerios, mapa, pendientes, administración, por
 
 **Orden de la ficha:**
 - El parentesco ("Tu…") se calcula siempre desde quien mira, nunca desde el centro del árbol.
-- Transcripciones y explicaciones largas van plegadas ("Leer transcripción", "Leer más"). Al bajar, nombre y "Cerrar" se quedan arriba. Quien administra ve siempre "Subir foto" en cada hecho: escondido tras un enlace no se encontraba. Una defunción sin ningún dato no se muestra.
+- Transcripciones y explicaciones largas van plegadas ("Leer transcripción", "Leer más"). Al bajar, nombre y "Cerrar" se quedan arriba. Quien administra puede eliminar una foto desde el visor ("Eliminar esta foto"): primero se dice en qué fichas está y, si son varias, se ofrece quitarla solo de la abierta; queda en el historial. Quien administra ve siempre "Subir foto" en cada hecho: escondido tras un enlace no se encontraba. Una defunción sin ningún dato no se muestra.
 
 **Claridad en el árbol y las fichas:**
 - Tocar una tarjeta solo abre la ficha; las ramas se abren con sus botones.

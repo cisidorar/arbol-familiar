@@ -81,6 +81,10 @@ export function describeChange(c: Change): { summary: string; details: string[] 
   if (c.entity === "person" && c.action === "delete") {
     return { summary: "eliminó del árbol a", details: listValues(PERSON_FIELDS, c.before ?? {}) };
   }
+  if (c.entity === "person" && c.after && "photoRemoved" in c.after) {
+    const stays = Boolean(c.after.photoStays);
+    return { summary: stays ? "quitó una foto de la ficha de" : "eliminó una foto de", details: [String(c.after.photoRemoved)] };
+  }
   if (c.entity === "person" && ("childBirthApprox" in (c.after ?? {}) || "childBirthApprox" in (c.before ?? {}))) {
     const a = c.after ?? {};
     const text = a.childBirthApprox ? `fecha tentativa: ${a.childBirthApprox}` : "quitó la fecha tentativa";

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { isUnconfirmed, photoSections, photoSummary } from "@/lib/photo-text";
+import EliminarFoto, { type Borrado } from "./EliminarFoto";
 
 type Foto = { id: string; original_url: string | null; title: string | null; transcription?: string | null; source_url?: string | null };
 
@@ -64,6 +65,7 @@ export default function FotosActas({
   grande = false,
   enHecho = false,
   conTitulo = false,
+  borrado,
 }: {
   fotos: Foto[];
   grande?: boolean;
@@ -71,6 +73,8 @@ export default function FotosActas({
   enHecho?: boolean;
   /** Una por fila con su título: para las que no van junto a un hecho y solas no se entiende qué son. */
   conTitulo?: boolean;
+  /** Solo administración: permite eliminar la foto desde el visor. */
+  borrado?: Borrado;
 }) {
   const [abierta, setAbierta] = useState<Foto | null>(null);
 
@@ -173,6 +177,7 @@ export default function FotosActas({
               </div>
             )}
           </div>
+          {borrado && <EliminarFoto key={abierta.id} fotoId={abierta.id} borrado={borrado} onDone={() => setAbierta(null)} />}
         </div>,
         document.body,
       )}
