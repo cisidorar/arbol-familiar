@@ -4,6 +4,8 @@ import { closeness, closenessLabel, showClosenessLine } from "@/lib/closeness";
 import FotosActas from "./FotosActas";
 import { FICHA_PHOTO_PREFIX } from "@/lib/privacy";
 import { photosByEntry } from "@/lib/photo-events";
+import SubirActa from "./SubirActa";
+import { kindForEntry } from "@/lib/photo-title";
 import AddParticipant, { type NewParticipantPayload } from "./AddParticipant";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -69,7 +71,7 @@ interface PersonDetail {
   canReview?: boolean;
   timeline: TimelineEntry[];
   /** Fotos de actas vinculadas a la persona (las que quien mira puede ver). */
-  media?: { id: string; original_url: string | null; title: string | null; transcription?: string | null; source_url?: string | null }[];
+  media?: { id: string; original_url: string | null; title: string | null; transcription?: string | null; source_url?: string | null; event_ids?: string[] }[];
   /** Uniones en las que es pareja (de ahí salen las parejas para un matrimonio nuevo). */
   familiesAsPartner?: {
     id: string;
@@ -211,8 +213,11 @@ function TimelineItem({
   ownerName,
   onAddParticipant,
   photos,
+  upload,
 }: {
   entry: TimelineEntry;
+  /** Solo administración: de quién es la ficha, para subir desde aquí el acta de este hecho. */
+  upload?: { person: { id: string; name: string }; onSaved: () => Promise<void> };
   /** Fotos del acta que documenta este hecho. */
   photos?: NonNullable<PersonDetail["media"]>;
   accentColor: string;
@@ -311,6 +316,19 @@ function TimelineItem({
           </ul>
         )}
         {photos && <FotosActas fotos={photos} enHecho />}
+        {upload && e.edit?.id && (
+          <SubirActa
+            person={upload.person}
+            eventId={e.edit.id}
+            kind={kindForEntry(e)}
+            year={e.year}
+            source={e.sources[0]?.url ?? null}
+            // Un matrimonio es de los dos: se ofrece dejarlo también en la otra ficha.
+            partner={e.kind === "MARR" ? e.person : null}
+            label={photos ? "Subir otra foto" : "Subir foto del acta"}
+            onSaved={upload.onSaved}
+          />
+        )}
         {e.sources.length > 0 && (
           <ul className="mt-3 flex flex-col items-stretch gap-2.5">
             {e.sources.map((s) => (
@@ -439,6 +457,17 @@ export default function PersonPanel({
     } catch {
       return "No se pudo agregar: revisa tu conexión y prueba de nuevo.";
     }
+  };
+
+  /** Tras subir una foto: se recargan la ficha y las tarjetas del árbol (que dicen cuántas fotos hay). */
+  const reloadPhotos = async () => {
+    if (!person) return;
+    const [detail, tree] = await Promise.all([
+      fetch(`/api/persons/${person.id}`).then((r) => (r.ok ? r.json() : null)),
+      fetch("/api/tree").then((r) => (r.ok ? r.json() : null)),
+    ]).catch(() => [null, null]);
+    if (detail) setPerson(detail);
+    if (tree?.data) onTreeData?.(tree.data);
   };
 
   // Eliminar a la persona (desde el formulario de edición, escribiendo su nombre para confirmar).
@@ -982,6 +1011,19 @@ export default function PersonPanel({
                           Cómo llegar <span aria-hidden="true">↗</span>
                         </a>
                       )}
+                      {person.canReview && burial?.edit?.id && (
+                        <div className="basis-full">
+                          <SubirActa
+                            person={{ id: person.id, name: person.displayName }}
+                            eventId={burial.edit.id}
+                            kind="sepultura"
+                            year={burial.year}
+                            source={burial.sources[0]?.url ?? null}
+                            label="Subir foto de la sepultura"
+                            onSaved={reloadPhotos}
+                          />
+                        </div>
+                      )}
                       {/* Las actas de la sepultura, en su propia fila para no apretar los datos. */}
                       {burialPhotos.length > 0 && (
                         <div className="basis-full">
@@ -1105,6 +1147,11 @@ export default function PersonPanel({
                     <FotosActas fotos={otherPhotos} />
                   </div>
                 )}
+                {person.canReview && (
+                  <div className="px-5 pt-4 sm:px-7">
+                    <SubirActa person={{ id: person.id, name: person.displayName }} label="Subir un acta que no es de un hecho de la lista" onSaved={reloadPhotos} />
+                  </div>
+                )}
                 <div className="flex flex-wrap items-center justify-between gap-3 px-5 pb-1 pt-5 sm:px-7">
                   <p className="text-base text-gris">
                     {visibleTimeline.length === 1 ? "1 hecho" : `${visibleTimeline.length} hechos`}
@@ -1122,6 +1169,7 @@ export default function PersonPanel({
                   {shownTimeline.map((e, i) => (
                     <TimelineItem
                       photos={photosOf.get(e)}
+                      upload={person.canReview ? { person: { id: person.id, name: person.displayName }, onSaved: reloadPhotos } : undefined}
                       key={e.edit?.id ?? e.edit?.research ?? i}
                       entry={e}
                       accentColor={accentColor}

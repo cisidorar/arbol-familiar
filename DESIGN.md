@@ -131,6 +131,9 @@ Toda la app (inicio, fichas, cementerios, mapa, pendientes, administración, por
 **Pasar a la ficha (Tareas):**
 - Bajo cada foto de una tarea, "Pasar a la ficha": se ven la foto, las personas (hasta 4), el tipo, el año, la transcripción opcional, el origen (el enlace del espacio donde se subió) y cómo quedará titulada. Avisa si la misma imagen ya está en una ficha.
 
+**Subir desde la ficha:**
+- Solo administración. En cada hecho guardado, "Subir foto del acta": la foto queda vinculada a ese hecho (el vínculo manda sobre el título). Viene propuesto el tipo, el año y el origen (la fuente del hecho); en un matrimonio se ofrece dejarla también en la ficha de la pareja.
+
 **Aplicación en toda la app:**
 - **Cabecera y barra del celular:** burdeos con texto blanco, pestaña activa adobe y borde de tejas colgando (no en el árbol flotante). Logo: fondo adobe con barra teja.
 - **Botones (`ui.tsx`):** principal teja (hover burdeos), secundario blanco con borde de tinta (hover adobe-2), enlace subrayado con hover teja. Campos con borde de tinta al enfocar. Avisos de información en adobe-2 con ícono burdeos.

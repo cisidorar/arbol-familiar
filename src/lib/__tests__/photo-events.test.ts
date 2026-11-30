@@ -49,3 +49,14 @@ describe("entryForPhoto", () => {
     expect(byEntry.get(2)).toHaveLength(1);
   });
 });
+
+describe("vínculo guardado con el hecho", () => {
+  const h = [{ ...e("BIRT", 1891), edit: { id: "n" } }, { ...e("BAPM", 1891), edit: { id: "b" } }];
+  it("manda sobre lo que diga el título", () => {
+    expect([...photosByEntry([{ title: "Bautizo de Ana, 1891", event_ids: ["n"] }], h).byEntry.keys()]).toEqual([0]);
+    expect([...photosByEntry([{ title: "Documento de Ana", event_ids: ["b"] }], h).byEntry.keys()]).toEqual([1]);
+  });
+  it("si el hecho ya no está, se deduce por el título", () => {
+    expect([...photosByEntry([{ title: "Bautizo de Ana, 1891", event_ids: ["borrado"] }], h).byEntry.keys()]).toEqual([1]);
+  });
+});

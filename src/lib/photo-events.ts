@@ -1,9 +1,9 @@
-// A qué hecho de la línea de vida corresponde cada foto de un acta. No hay un vínculo guardado entre foto y hecho:
-// se deduce del título de la foto (qué clase de acta es y de qué año). Ante la duda no se asigna: es peor mostrar
+// A qué hecho de la línea de vida corresponde cada foto de un acta. Las que se subieron desde un hecho tienen el
+// vínculo guardado (event_ids) y ese manda. En las demás se deduce del título de la foto (qué clase de acta es y de qué año). Ante la duda no se asigna: es peor mostrar
 // un acta como prueba de algo que no dice que dejarla en "Otras fotos".
 
-type Entry = { kind: string; year: number | null; title: string; tag: string | null; person: { id: string } | null };
-type Photo = { title: string | null };
+type Entry = { kind: string; year: number | null; title: string; tag: string | null; person: { id: string } | null; edit?: { id: string | null } | null };
+type Photo = { title: string | null; event_ids?: string[] | null };
 
 /** Dónde puede ir una clase de acta, del lugar preferido al menos preferido. */
 type Slot = (e: Entry) => boolean;
@@ -50,7 +50,9 @@ export function photosByEntry<T extends Photo>(photos: readonly T[], entries: re
   const byEntry = new Map<number, T[]>();
   const rest: T[] = [];
   for (const photo of photos) {
-    const i = entryForPhoto(photo.title, entries);
+    const linked = photo.event_ids?.length ? entries.findIndex((e) => e.edit?.id != null && photo.event_ids!.includes(e.edit.id)) : -1;
+    // Si el hecho vinculado no está en esta línea de vida (o se borró), queda la deducción por el título.
+    const i = linked >= 0 ? linked : entryForPhoto(photo.title, entries);
     if (i < 0) rest.push(photo);
     else byEntry.set(i, [...(byEntry.get(i) ?? []), photo]);
   }

@@ -1,6 +1,11 @@
 import { NextResponse } from "next/server";
 import { apiSession } from "@/lib/auth/session";
-import { canEdit } from "@/lib/auth/roles";
+import { canAdmin, canEdit } from "@/lib/auth/roles";
+import { sameOrigin } from "@/lib/auth/session";
+import { sniffImage } from "@/lib/data/cemetery-photos";
+import { saveUploadedPhoto } from "@/lib/data/ficha-photos";
+import { MAX_TASK_IMAGE_BYTES } from "@/lib/data/task-images";
+import { parseUploadInput } from "@/lib/ficha-photo-input";
 import { photoVisibleSql } from "@/lib/privacy";
 import { getPool } from "@/lib/db/pool";
 
@@ -23,4 +28,24 @@ export async function GET(request: Request) {
   return new Response(new Uint8Array(rows[0].data), {
     headers: { "Content-Type": rows[0].content_type, "Cache-Control": "private, max-age=3600", "X-Content-Type-Options": "nosniff" },
   });
+}
+
+/** Sube una foto de acta desde una ficha (y, si se subió desde un hecho, la vincula a él). Solo administración. */
+export async function POST(request: Request) {
+  const { session, denied } = await apiSession("edit");
+  if (denied) return denied;
+  if (!canAdmin(session.role)) return NextResponse.json({ error: "No tienes acceso." }, { status: 403 });
+  if (!sameOrigin(request)) return NextResponse.json({ error: "Pedido no permitido." }, { status: 403 });
+  const form = await request.formData().catch(() => null);
+  const file = form?.get("file");
+  if (!form || !(file instanceof File)) return NextResponse.json({ error: "Falta la foto." }, { status: 400 });
+  if (file.size > MAX_TASK_IMAGE_BYTES) return NextResponse.json({ error: "La foto es muy pesada (máximo 3 MB)." }, { status: 413 });
+  const input = parseUploadInput(form, new Date().getFullYear());
+  if (typeof input === "string") return NextResponse.json({ error: input }, { status: 400 });
+  const data = Buffer.from(await file.arrayBuffer());
+  const contentType = sniffImage(data);
+  if (!contentType) return NextResponse.json({ error: "Eso no parece una foto (usa JPG, PNG o WebP)." }, { status: 400 });
+  const result = await saveUploadedPhoto(session.treeId, { ...input, data, contentType });
+  if (!result.ok) return NextResponse.json({ error: result.error, duplicate: result.duplicate ?? false }, { status: result.status });
+  return NextResponse.json({ ok: true, title: result.title });
 }
