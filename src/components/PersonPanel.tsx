@@ -69,7 +69,7 @@ interface PersonDetail {
   canReview?: boolean;
   timeline: TimelineEntry[];
   /** Fotos de actas vinculadas a la persona (las que quien mira puede ver). */
-  media?: { id: string; original_url: string | null; title: string | null; transcription?: string | null }[];
+  media?: { id: string; original_url: string | null; title: string | null; transcription?: string | null; source_url?: string | null }[];
   /** Uniones en las que es pareja (de ahí salen las parejas para un matrimonio nuevo). */
   familiesAsPartner?: {
     id: string;

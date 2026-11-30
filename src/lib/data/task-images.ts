@@ -6,17 +6,24 @@ export const MAX_TASK_IMAGE_BYTES = 3_000_000;
 export const MAX_IMAGES_PER_TASK = 12;
 
 /** `link` es el enlace de la tarea al que corresponde la foto (null si es de la tarea en general). */
-export type TaskImage = { id: string; version: number; by: string | null; link: string | null };
+export type TaskImage = { id: string; version: number; by: string | null; link: string | null; /** En las fichas de quiénes ya está esta misma imagen. */ fichas?: string[] };
 
 /** Las imágenes de cada tarea (sin los bytes): sirven para mostrar las miniaturas. */
 export async function listTaskImages(treeId: string): Promise<Record<string, TaskImage[]>> {
   const { rows } = await getPool().query(
-    `select id, task_id, link_url, (extract(epoch from uploaded_at) * 1000)::bigint as v, uploaded_by_name
-       from research_task_images where tree_id = $1 order by uploaded_at`,
+    `with en_ficha as (
+       select md5(f.data) as h, array_agg(distinct n.display_name) as quienes
+         from media m join media_files f on f.media_id = m.id
+         join media_links l on l.media_id = m.id
+         join person_names n on n.person_id = l.person_id and n.is_primary
+        where m.tree_id = $1 group by 1)
+     select i.id, i.task_id, i.link_url, (extract(epoch from i.uploaded_at) * 1000)::bigint as v, i.uploaded_by_name, e.quienes
+       from research_task_images i left join en_ficha e on e.h = md5(i.data)
+      where i.tree_id = $1 order by i.uploaded_at`,
     [treeId],
   );
   const out: Record<string, TaskImage[]> = {};
-  for (const r of rows) (out[r.task_id as string] ??= []).push({ id: r.id, version: Number(r.v), by: r.uploaded_by_name ?? null, link: r.link_url ?? null });
+  for (const r of rows) (out[r.task_id as string] ??= []).push({ id: r.id, version: Number(r.v), by: r.uploaded_by_name ?? null, link: r.link_url ?? null, fichas: r.quienes ?? [] });
   return out;
 }
 

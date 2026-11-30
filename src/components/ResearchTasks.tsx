@@ -7,6 +7,7 @@ import type { ResearchGroup, ResearchTask } from "@/lib/data/research-tasks";
 import type { ReviewTask } from "@/lib/data/review";
 import type { TaskImage } from "@/lib/data/task-images";
 import PersonPanel from "./PersonPanel";
+import PasarAFicha from "./PasarAFicha";
 import { buttonClass } from "./ui";
 
 const CHANNELS: Record<string, string> = {
@@ -128,6 +129,9 @@ function ImageSlot({
 }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  // La foto que se está pasando a una ficha.
+  const [passing, setPassing] = useState<string | null>(null);
+  const chosen = images.find((im) => im.id === passing);
 
   async function upload(files: FileList | null) {
     if (!files || files.length === 0) return;
@@ -169,16 +173,16 @@ function ImageSlot({
     <div className={title ? "rounded-2xl border-2 border-line bg-adobe-2/40 p-3" : ""}>
       {title && <p className="mb-2 text-base font-bold">{title}</p>}
       {images.length > 0 && (
-        <ul className="mb-2 flex flex-wrap gap-2">
+        <ul className="mb-2 flex flex-wrap items-start gap-3">
           {images.map((im) => (
-            <li key={im.id} className="relative">
+            <li key={im.id} className="relative w-40">
               <a href={`/api/tareas/imagen?id=${im.id}`} target="_blank" rel="noopener noreferrer" aria-label="Ver la foto grande">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={`/api/tareas/imagen?id=${im.id}&v=${im.version}`}
                   alt={im.by ? `Foto subida por ${im.by}` : "Foto subida"}
                   loading="lazy"
-                  className="h-24 w-24 rounded-xl border-2 border-line object-cover"
+                  className="h-24 w-40 rounded-xl border-2 border-line object-cover"
                 />
               </a>
               <button
@@ -189,9 +193,16 @@ function ImageSlot({
               >
                 ×
               </button>
+              {im.fichas?.length ? <p className="mt-1 text-base leading-snug text-parra">✓ Ya en la ficha de {im.fichas.join(", ")}</p> : null}
+              <button type="button" onClick={() => setPassing(im.id)} className={buttonClass("secundario", "mt-1 !min-h-11 w-full !px-3 !py-1 !text-base")}>
+                {im.fichas?.length ? "Pasar a otra ficha" : "Pasar a la ficha"}
+              </button>
             </li>
           ))}
         </ul>
+      )}
+      {chosen && (
+        <PasarAFicha key={chosen.id} imageId={chosen.id} src={`/api/tareas/imagen?id=${chosen.id}&v=${chosen.version}`} link={chosen.link} onClose={() => setPassing(null)} />
       )}
       {canAdd && (
         <label className={`${buttonClass("secundario", "!min-h-11 !px-4 !py-1")} cursor-pointer ${busy ? "pointer-events-none opacity-60" : ""}`}>
@@ -230,7 +241,8 @@ function TaskImages({ taskId, initial, links }: { taskId: string; initial: TaskI
   if (links.length < 2) {
     return (
       <div className="mt-3">
-        <ImageSlot taskId={taskId} link={null} title={null} images={images} canAdd onAdd={add} onRemove={remove} />
+        {/* Con un solo enlace, lo que se suba viene de ahí: así la foto llega a la ficha con su origen. */}
+        <ImageSlot taskId={taskId} link={links[0]?.url ?? null} title={null} images={images} canAdd onAdd={add} onRemove={remove} />
       </div>
     );
   }

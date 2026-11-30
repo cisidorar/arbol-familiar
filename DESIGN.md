@@ -128,6 +128,9 @@ Toda la app (inicio, fichas, cementerios, mapa, pendientes, administración, por
 **Fotos de actas:**
 - Las ve toda la familia con cuenta; quien solo lee no ve las ligadas a alguien vivo (`photoVisibleSql`). La tarjeta del árbol dice cuántas hay ("4 fotos", burdeos, bajo la silueta). En la ficha y la página de la persona cada acta va junto al hecho que documenta, con "Ver el acta"; las de sepultura con lugar van en el recuadro "Sepultada en". Se ubican por el título y el año (`photo-events.ts`); ante la duda quedan en "Otras fotos de actas".
 
+**Pasar a la ficha (Tareas):**
+- Bajo cada foto de una tarea, "Pasar a la ficha": se ven la foto, las personas (hasta 4), el tipo, el año, la transcripción opcional, el origen (el enlace del espacio donde se subió) y cómo quedará titulada. Avisa si la misma imagen ya está en una ficha.
+
 **Aplicación en toda la app:**
 - **Cabecera y barra del celular:** burdeos con texto blanco, pestaña activa adobe y borde de tejas colgando (no en el árbol flotante). Logo: fondo adobe con barra teja.
 - **Botones (`ui.tsx`):** principal teja (hover burdeos), secundario blanco con borde de tinta (hover adobe-2), enlace subrayado con hover teja. Campos con borde de tinta al enfocar. Avisos de información en adobe-2 con ícono burdeos.
