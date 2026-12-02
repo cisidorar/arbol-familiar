@@ -13,3 +13,14 @@ export function pgConfig(url: string | undefined = process.env.DATABASE_URL): Po
   const connectionString = url.replace(/([?&])sslmode=[^&]*&?/, "$1").replace(/[?&]$/, "");
   return { connectionString, ssl: { rejectUnauthorized: false } };
 }
+
+/**
+ * Ajuste del grupo de conexiones del sitio publicado (Vercel). Abrir una conexión nueva a Supabase cuesta cerca de
+ * 500 ms, y por defecto el grupo cierra las inactivas a los 10 s: casi cada página que alguien lee después de unos
+ * segundos las abría de nuevo. Aquí se mantienen abiertas un minuto. Con pocas a la vez: cada copia del sitio tiene
+ * su propio grupo y Supabase limita el total. En local y en los scripts no cambia nada.
+ */
+export function poolTuning(env: Record<string, string | undefined> = process.env): PoolConfig {
+  if (env.VERCEL !== "1") return {};
+  return { max: 5, idleTimeoutMillis: 60_000, keepAlive: true, connectionTimeoutMillis: 10_000 };
+}
