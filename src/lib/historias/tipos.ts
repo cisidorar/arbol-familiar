@@ -24,6 +24,8 @@ export type Lamina = {
 export type Acta = Lamina & { fotoId: string };
 /** Un mapa de época, guardado en public/. `aviso` dice qué no prueba; `fuente` enlaza su ficha. */
 export type Mapa = Lamina & { src: string; aviso: string; fuente: { nombre: string; url: string } };
+/** Una foto de la familia, completa, guardada en public/historias/fotos/. */
+export type Foto = { src: string; imagen: Size; alt: string; pie: string };
 export type Contexto = { texto: string; fuentes: { nombre: string; url: string }[] };
 
 export type Capitulo = {
@@ -67,6 +69,10 @@ export type Historia = {
   /** Un trozo de imagen pública para la tarjeta de Inicio (nunca un acta: puede ser de alguien vivo). */
   tarjeta?: { src: string; alt: string };
   capitulos: Capitulo[];
+  /** La foto de la portada. */
+  retrato?: Foto;
+  /** Otras fotos, al terminar: sin fecha no se pueden poner en un año. */
+  fotos?: Foto[];
   /** Para la portada, de los mayores a la persona de la historia: ayuda cuando se repiten los nombres. */
   quienes?: { nombres: string; quien: string }[];
   datos: Dato[];

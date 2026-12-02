@@ -2,6 +2,7 @@
 // escriben y revisan a mano: cada frase dice de dónde viene. Las zonas de las actas y del mapa se marcaron a mano
 // sobre cada imagen, en fracciones de su ancho y alto. Las lecturas de las actas falta que las revise una persona.
 
+import { FOTO_TORTA } from "./fotos";
 import type { Capitulo, Historia, Mapa } from "./tipos";
 
 const PERSONAS = {
@@ -282,8 +283,15 @@ export const LUIS_HUMBERTO: Historia = {
   lugar: "Buin y Paine",
   pregunta: "¿Quién fue el papá que Luis Humberto no conoció?",
   bajada: "Luis Humberto Balcázar González nació en el campo, cerca de Paine, cuatro meses después de morir su papá. Su historia se cuenta hacia atrás, con las actas de su familia.",
-  tarjeta: { src: "/historias/huelquen-1931-tarjeta.jpg", alt: "Culitrín y El Escorial en una carta de 1931" },
+  tarjeta: { src: "/historias/fotos/luis-tarjeta.jpg", alt: "Tres personas sentadas; Luis Humberto, de chaleco azul, a la izquierda" },
   capitulos: CAPITULOS,
+  retrato: {
+    src: "/historias/fotos/tres-sentados.jpg",
+    imagen: { width: 1427, height: 1102 },
+    alt: "Tres personas sentadas; Luis Humberto, de chaleco azul, a la izquierda",
+    pie: "Luis Humberto, a la izquierda.",
+  },
+  fotos: [FOTO_TORTA],
   quienes: [
     { nombres: "Isidoro y Pabla", quien: "sus abuelos paternos" },
     { nombres: "Francisco y Carlota", quien: "sus abuelos maternos" },

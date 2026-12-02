@@ -3,6 +3,7 @@
 // un dato en una ficha, hay que revisar también su capítulo.
 // Las zonas de las actas y del mapa se marcaron a mano sobre cada imagen, en fracciones de su ancho y alto.
 
+import { FOTO_TORTA } from "./fotos";
 import type { Capitulo, Historia } from "./tipos";
 
 const PERSONAS = {
@@ -171,8 +172,15 @@ export const JUANA: Historia = {
   lugar: "Romeral y Curicó",
   pregunta: "¿De dónde venía Juana?",
   bajada: "La historia de Juana del Carmen Barroso Ruz, contada hacia atrás: desde Santiago hasta Romeral y Curicó, con las actas de su familia.",
-  tarjeta: { src: "/historias/romeral-1931-tarjeta.jpg", alt: "El pueblo de Romeral en un mapa de 1931" },
+  tarjeta: { src: "/historias/fotos/juana-tarjeta.jpg", alt: "Juana, de pelo canoso y abrigo café, sentada en un sillón" },
   capitulos: CAPITULOS,
+  retrato: {
+    src: "/historias/fotos/juana-sillon.jpg",
+    imagen: { width: 825, height: 1083 },
+    alt: "Juana, de pelo canoso y abrigo café, sentada en un sillón",
+    pie: "Juana.",
+  },
+  fotos: [FOTO_TORTA],
   // Las fechas tal como estaban en las fichas cuando se escribió (30 nov 2026).
   datos: [
     { personaId: PERSONAS.juana, hecho: "BIRT", fecha: "1910-09-29", que: "Nacimiento de Juana" },
