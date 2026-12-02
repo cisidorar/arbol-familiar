@@ -10,6 +10,7 @@ const PERSONAS = {
   clorinda: "89e1d10a-21df-405e-a317-2558c65d86e2",
   isidoro: "37fc30ed-bfc3-4456-b489-82bfc3c36483",
   pabla: "5e5f152c-bab7-441f-a389-f4c44cb824fd",
+  carlota: "21aa9f83-47ed-4ec2-bf6d-146611ccc1cc",
 };
 
 const luis = { id: PERSONAS.luis, nombre: "Luis Humberto" };
@@ -51,6 +52,53 @@ const CAPITULOS: Capitulo[] = [
       { texto: "El 7 de marzo de 1936, a las diez y media, Luis Humberto se casó con Juana del Carmen Barroso Ruz en la circunscripción Portales, en Santiago. Él tenía 22 años y ella, 25.", respaldo: "acta" },
       { texto: "Ella también venía del campo: había nacido en Romeral, cerca de Curicó." },
     ],
+  },
+  {
+    anio: "1920",
+    titulo: "Muere la abuela Carlota",
+    persona: { id: PERSONAS.carlota, nombre: "Carlota" },
+    relato: [
+      { texto: "Carlota de las Mercedes Quintero García, la mamá de Clorinda y abuela de Luis Humberto, murió en Santiago en abril de 1920. El Registro Civil dio el permiso para sepultarla el 26 de abril. Vivía en la calle Cueto, número 95 o 98, y murió de un tumor abdominal.", respaldo: "acta" },
+      { texto: "La sepultaron en el Cementerio General de Santiago.", respaldo: "acta" },
+      { texto: "Luis Humberto tenía seis años. Ella vivía en Santiago, y él, en el campo, cerca de Paine. No sabemos si tuvo parte en su crianza." },
+    ],
+    acta: {
+      fotoId: "78684f51-3138-4617-a0d3-1542fef5ef7d",
+      imagen: { width: 1450, height: 2000 },
+      aclarar: true,
+      descripcion: "Permiso del Registro Civil, 1920, para sepultar a Carlota Quinteros García en el Cementerio General",
+      detalles: [
+        { clave: "dia", boton: "El día", texto: "El 26 de abril de 1920 se dio el permiso, para sepultarla después de las siete de la mañana del día 27.", escrito: "26 de Abril de 1920… Después de las 7 horas del día 27", zona: { x: 0.115, y: 0.667, w: 0.7, h: 0.085 } },
+        { clave: "nombre", boton: "Su nombre", texto: "El permiso la anota como Quinteros García Carlota.", escrito: "…el cadáver de Quinteros García Carlota", zona: { x: 0.095, y: 0.745, w: 0.7, h: 0.075 } },
+        { clave: "edad", boton: "Su edad", texto: "El permiso le da 75 años. Su estado civil se lee con dificultad.", escrito: "Su edad 75 años, su estado viuda [?]", zona: { x: 0.097, y: 0.812, w: 0.7, h: 0.058 } },
+        { clave: "causa", boton: "Dónde y de qué", texto: "Murió en la calle Cueto, de un tumor abdominal.", escrito: "Falleció en Cueto 95 [?], por causa de tumor abdominal [?]", zona: { x: 0.097, y: 0.865, w: 0.7, h: 0.055 } },
+      ],
+    },
+    noCalza: {
+      pregunta: "¿Cuántos años tenía Carlota?",
+      datos: [
+        { anio: "1857", texto: "Su bautizo en Maipo anota que nació el 5 de mayo: en 1920 tendría 62 años." },
+        { anio: "1920", texto: "El permiso de sepultura le da 75 años, es decir, nacida hacia 1845." },
+      ],
+      cierre: "Su matrimonio de 1878 le da apenas 15 años (hacia 1863). Son tres edades distintas, y como sus papás se casaron en 1846, la de 1845 es difícil. No sabemos cuál es la correcta.",
+    },
+    ademas: {
+      titulo: "Dónde descansa",
+      texto: [
+        { texto: "El Cementerio General informa que Carlota estuvo sepultada en el nicho 1067, de la galería Norte Piedra, y que después otra persona ocupó ese nicho: ella ya no estaría ahí. Hoy no se sabe dónde están sus restos.", respaldo: "acta" },
+        { texto: "Las fechas que da la carta del cementerio no coinciden con las de los otros documentos. Falta revisar la carta original.", respaldo: "confirmar" },
+      ],
+      acta: {
+        fotoId: "d4ef14a4-5248-46a3-8e65-c2dada85a0c0",
+        imagen: { width: 1227, height: 471 },
+        descripcion: "Ficha del registro de nichos del Cementerio General: galería Norte Piedra, nicho 1067",
+        detalles: [
+          { clave: "nicho", boton: "El nicho", texto: "Galería Norte Piedra, nicho número 1067.", escrito: "Registro de Nichos Adultos. Galería: Norte Piedra. N.º 1067", zona: { x: 0.04, y: 0.1, w: 0.6, h: 0.27 } },
+          { clave: "ocupa", boton: "Quién lo ocupó", texto: "La ficha anota a José Rivera, que no es de la familia. Carlota no aparece en esta ficha.", escrito: "11-10-56 José Rivera S.", zona: { x: 0.0, y: 0.5, w: 0.5, h: 0.12 } },
+          { clave: "luego", boton: "Y después", texto: "En 2007 anotan la reducción de los restos de José Rivera y a Rosa Torres Valdés, en unión de cónyuges. Nada de esto es de Carlota.", escrito: "2.7.07 Reducción José Rivera. Rosa Torres Valdés", zona: { x: 0.0, y: 0.6, w: 0.6, h: 0.16 } },
+        ],
+      },
+    },
   },
   {
     anio: "1915",
@@ -155,7 +203,7 @@ const CAPITULOS: Capitulo[] = [
     persona: { id: PERSONAS.juan, nombre: "Juan" },
     relato: [
       { texto: "El 19 de febrero de 1902, a las doce y media, Juan Balcázar y Clorinda González se casaron ante el oficial civil. Él declaró 30 años y ella, 23.", respaldo: "acta" },
-      { texto: "Ya se habían casado por la iglesia en Buin, el 27 de diciembre de 1897.", respaldo: "sin-fuente" },
+      { texto: "Ya se habían casado por la iglesia en Buin, el 27 de diciembre de 1897.", respaldo: "indice" },
       { texto: "En el árbol, antes de Luis tuvieron tres niñas que murieron siendo guaguas: Margarita en 1901, Estervina en 1906 y María Verenice en 1913.", respaldo: "sin-fuente" },
     ],
     acta: {
@@ -229,6 +277,7 @@ export const LUIS_HUMBERTO: Historia = {
   capitulos: CAPITULOS,
   quienes: [
     { nombres: "Isidoro y Pabla", quien: "sus abuelos paternos" },
+    { nombres: "Francisco y Carlota", quien: "sus abuelos maternos" },
     { nombres: "Juan y Clorinda", quien: "sus papás" },
     { nombres: "Luis Humberto", quien: "se casó con Juana" },
   ],
@@ -243,6 +292,7 @@ export const LUIS_HUMBERTO: Historia = {
     { personaId: PERSONAS.isidoro, hecho: "DEAT", fecha: "1900-10-24", que: "Muerte de Isidoro" },
     { personaId: PERSONAS.isidoro, hecho: "MARR", fecha: "1849-03-05", que: "Matrimonio de Isidoro y Pabla" },
     { personaId: PERSONAS.pabla, hecho: "DEAT", fecha: "1909-08-22", que: "Muerte de Pabla" },
+    { personaId: PERSONAS.carlota, hecho: "DEAT", fecha: "1920-04-26", que: "Muerte de Carlota" },
   ],
   final: {
     intro: "Todavía no sabemos quién crio a Luis Humberto, ni cuándo se fue a Santiago. Cualquier recuerdo, foto o papel puede ayudar.",

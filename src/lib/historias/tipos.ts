@@ -2,10 +2,11 @@
 
 import type { Region, Size } from "./zoom";
 
-export type Respaldo = "acta" | "relato" | "confirmar" | "sin-fuente";
+export type Respaldo = "acta" | "indice" | "relato" | "confirmar" | "sin-fuente";
 
 export const RESPALDOS: Record<Respaldo, { nombre: string; explica: string }> = {
   acta: { nombre: "Acta", explica: "Está escrito en un documento de la época." },
+  indice: { nombre: "Índice", explica: "La ficha cita un registro de FamilySearch, pero no hay foto del documento en el archivo." },
   relato: { nombre: "Relato familiar", explica: "Lo ha contado la familia; no hay documento." },
   confirmar: { nombre: "Por confirmar", explica: "Los documentos no coinciden o no alcanzan." },
   "sin-fuente": { nombre: "Sin fuente", explica: "Está en el árbol, pero no sabemos de dónde salió." },

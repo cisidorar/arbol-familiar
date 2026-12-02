@@ -15,7 +15,7 @@ export function LineaDeAnios({ base, capitulos, actual }: { base: string; capitu
         // Con muchos capítulos, en el teléfono van en dos filas de cuatro: todos a la vista, sin desplazar.
         className={
           capitulos.length > 6
-            ? "grid grid-cols-4 justify-items-start gap-x-0.5 gap-y-1 sm:flex sm:flex-wrap sm:items-center sm:gap-1"
+            ? `grid ${capitulos.length > 8 ? "grid-cols-5" : "grid-cols-4"} justify-items-start gap-x-0.5 gap-y-1 sm:flex sm:flex-wrap sm:items-center sm:gap-1`
             : "flex items-center justify-between gap-0.5 sm:justify-start sm:gap-1"
         }
       >
@@ -44,7 +44,8 @@ export function LineaDeAnios({ base, capitulos, actual }: { base: string; capitu
               ) : (
                 enlace
               )}
-              {i < capitulos.length - 1 && <span aria-hidden="true" className="hidden h-0.5 w-6 bg-line sm:block" />}
+              {/* Con tantos años, en la portada pasan a una segunda fila: sin rayas sueltas al final de la primera. */}
+              {i < capitulos.length - 1 && capitulos.length <= 8 && <span aria-hidden="true" className="hidden h-0.5 w-6 bg-line sm:block" />}
             </li>
           );
         })}
@@ -57,6 +58,7 @@ export function LineaDeAnios({ base, capitulos, actual }: { base: string; capitu
 export function Etiqueta({ de }: { de: Respaldo }) {
   const estilo: Record<Respaldo, string> = {
     acta: "border-parra text-parra",
+    indice: "border-ink text-ink",
     relato: "border-burdeos text-burdeos",
     confirmar: "border-teja text-ink",
     "sin-fuente": "border-gris text-gris",
