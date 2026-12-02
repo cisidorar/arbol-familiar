@@ -101,7 +101,7 @@ export default async function CapituloPage({ params }: Props) {
 
   const relato = (
     <>
-      <h1 className="font-slab text-[2.25rem] font-bold leading-[1.1] sm:text-5xl lg:text-[2.75rem]">
+      <h1 tabIndex={-1} className="font-slab text-[2.25rem] font-bold leading-[1.1] outline-none sm:text-5xl lg:text-[2.75rem]">
         <span className="block font-maquina text-[3.5rem] font-normal leading-none text-burdeos sm:text-7xl">
           <AnioViaje anio={Number(capitulo.anio)} />
         </span>

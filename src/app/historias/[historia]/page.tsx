@@ -43,7 +43,7 @@ export default async function PortadaPage({ params }: Props) {
               Historias de la familia
             </Link>
           </p>
-          <h1 className="mt-1 text-balance font-slab text-[2.75rem] font-bold leading-[1.05] sm:text-6xl">{historia.pregunta}</h1>
+          <h1 tabIndex={-1} className="mt-1 text-balance font-slab text-[2.75rem] font-bold leading-[1.05] outline-none sm:text-6xl">{historia.pregunta}</h1>
           <p className="mt-4 text-[1.25rem] leading-relaxed">{historia.bajada}</p>
           <div className="mt-6">
             <LineaDeAnios base={base} capitulos={historia.capitulos} actual={null} />

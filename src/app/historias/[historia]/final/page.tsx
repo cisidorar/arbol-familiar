@@ -5,7 +5,7 @@ import SectionHeader from "@/components/SectionHeader";
 import Teclas from "../../Teclas";
 import Paso, { VOLVER } from "../../Paso";
 import { requireSession } from "@/lib/auth/session";
-import { historiaLista } from "@/lib/historias";
+import { HISTORIAS, historiaLista } from "@/lib/historias";
 
 export const dynamic = "force-dynamic";
 
@@ -22,6 +22,7 @@ export default async function FinalPage({ params }: Props) {
   const historia = historiaLista((await params).historia);
   if (!historia) notFound();
   const base = `/historias/${historia.slug}`;
+  const otras = HISTORIAS.filter((h) => h.estado === "lista" && h.slug !== historia.slug);
   const last = `${base}/${historia.capitulos[historia.capitulos.length - 1].anio}`;
   // El mensaje no lleva datos de nadie: la persona escribe lo suyo y elige a quién mandarlo.
   const message = encodeURIComponent(`Leí la historia de ${historia.persona.nombre} y sé algo más: `);
@@ -31,7 +32,7 @@ export default async function FinalPage({ params }: Props) {
         <SectionHeader current="historias" />
         <Teclas izquierda={last} derecha={null} />
         <main className="mx-auto max-w-3xl px-4 py-8 sm:px-6 lg:py-14">
-          <h1 className="font-slab text-[2.75rem] font-bold leading-[1.05] sm:text-6xl">¿Sabes algo más?</h1>
+          <h1 tabIndex={-1} className="font-slab text-[2.75rem] font-bold leading-[1.05] outline-none sm:text-6xl">¿Sabes algo más?</h1>
           <p className="mt-4 text-[1.25rem] leading-relaxed">
             {historia.final.intro}
           </p>
@@ -48,6 +49,22 @@ export default async function FinalPage({ params }: Props) {
             </a>
           </p>
           <p className="zb-apoyo mt-2">Se abre WhatsApp: tú escribes tu recuerdo y eliges a quién enviarlo. El archivo no guarda nada.</p>
+          {/* Quien termina una historia suele querer otra: la siguiente a un toque, sin pasar por la lista. */}
+          {otras.length > 0 && (
+            <section className="mt-10" aria-label="Otras historias para leer">
+              <h2 className="font-slab text-[1.5rem] font-bold">Sigue con otra historia</h2>
+              <ul className="mt-3 space-y-3">
+                {otras.map((h) => (
+                  <li key={h.slug}>
+                    <Link href={`/historias/${h.slug}`} className="al-mueve inline-flex min-h-14 items-center rounded-full border-2 border-burdeos bg-white px-6 text-[1.125rem] font-bold text-burdeos hover:bg-adobe-2">
+                      La historia de {h.persona.nombre} →
+                    </Link>
+                    <span className="zb-apoyo ml-3 align-middle">{h.lugar}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           <nav aria-label="Seguir" className="mt-10 flex flex-wrap gap-3 border-t-2 border-line pt-5">
             <Link href={base} transitionTypes={VOLVER} className="inline-flex min-h-12 items-center rounded-full border-2 border-ink bg-white px-6 text-[1.125rem] font-bold hover:bg-adobe-2">
               Leer desde el comienzo
@@ -56,7 +73,7 @@ export default async function FinalPage({ params }: Props) {
               Ver la ficha de {historia.persona.nombre}
             </Link>
             <Link href="/historias" className="inline-flex min-h-12 items-center rounded-full border-2 border-ink bg-white px-6 text-[1.125rem] font-bold hover:bg-adobe-2">
-              Otras historias
+              Todas las historias
             </Link>
           </nav>
         </main>
