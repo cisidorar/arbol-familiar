@@ -77,6 +77,22 @@ export const getSession = cache(async (): Promise<Session | null> => {
   };
 });
 
+/**
+ * Para las páginas que también se leen sin cuenta (las historias). Sin cookie no toca la base. Si hay cookie pero la
+ * base no responde, quien lee se trata como visita en vez de ver un error: las historias no dependen de la base.
+ */
+export async function getSessionOptional(): Promise<Session | null> {
+  // `cookies()` va fuera del try: Next señala por ahí que la página es dinámica y no debe taparse.
+  const hayCookie = (await cookies()).has(SESSION_COOKIE);
+  if (!hayCookie) return null;
+  try {
+    return await getSession();
+  } catch (err) {
+    console.error("[sesión] la base no respondió; se muestra la versión sin cuenta:", err instanceof Error ? err.message : err);
+    return null;
+  }
+}
+
 /** Para páginas: sin sesión manda al login. */
 export async function requireSession(): Promise<Session> {
   const session = await getSession();

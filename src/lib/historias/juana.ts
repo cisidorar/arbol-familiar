@@ -159,6 +159,14 @@ const CAPITULOS: Capitulo[] = [
 
 export const JUANA: Historia = {
   slug: "juana",
+  grupo: "luis-y-juana",
+  // Generaciones por encima de Juana (0 = ella): su mamá, el papá de su mamá y la mamá de él.
+  parientes: {
+    [PERSONAS.juana]: { gen: 0, sexo: "f" },
+    [PERSONAS.mariaDelCarmen]: { gen: 1, sexo: "f" },
+    [PERSONAS.juanDeDios]: { gen: 2, sexo: "m" },
+    [PERSONAS.juanaIbarra]: { gen: 3, sexo: "f" },
+  },
   estado: "lista",
   persona: { id: PERSONAS.juana, nombre: "Juana", completo: "Juana del Carmen Barroso Ruz" },
   lugar: "Romeral y Curicó",

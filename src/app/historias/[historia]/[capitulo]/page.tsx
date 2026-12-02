@@ -2,9 +2,11 @@ import type { Metadata } from "next";
 import type { Capitulo } from "@/lib/historias/tipos";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import SectionHeader from "@/components/SectionHeader";
+import HistoriasHeader from "@/components/HistoriasHeader";
 import FotosActas from "@/components/FotosActas";
+import ActaLeida from "../../ActaLeida";
 import ActaViva from "../../ActaViva";
+import ParentescoCapitulo from "../../ParentescoCapitulo";
 import Teclas from "../../Teclas";
 import AnioViaje from "../../AnioViaje";
 import Espera from "../../Espera";
@@ -12,7 +14,7 @@ import Paso, { ATRAS, VOLVER } from "../../Paso";
 import Precargar from "../../Precargar";
 import { Etiqueta, LineaDeAnios } from "../../partes";
 import { canEdit } from "@/lib/auth/roles";
-import { requireSession } from "@/lib/auth/session";
+import { getSessionOptional } from "@/lib/auth/session";
 import { getPool } from "@/lib/db/pool";
 import { getFamilyChartData } from "@/lib/data/tree";
 import { getLinkedPersonId } from "@/lib/data/users";
@@ -26,7 +28,11 @@ type Props = { params: Promise<{ historia: string; capitulo: string }> };
 type Foto = { id: string; original_url: string; title: string; transcription: string | null; source_url: string | null };
 
 /** La imagen que se mira de cerca (acta o mapa) junto a su relato; sin imagen, queda solo el relato. */
-function bloque(con: Pick<Capitulo, "acta" | "mapa">, photo: Foto | undefined, relato: React.ReactNode) {
+function bloque(con: Pick<Capitulo, "acta" | "mapa">, photo: Foto | undefined, relato: React.ReactNode, conCuenta: boolean) {
+  // Sin cuenta no hay imagen del acta: se cuenta lo que dice (los mapas de época son de dominio público y sí se ven).
+  if (con.acta && !conCuenta) {
+    return <ActaLeida lamina={con.acta} relato={relato} pie={con.acta.aclarar ? "La foto original es de tinta tenue." : undefined} />;
+  }
   if (con.acta && photo) {
     const pie = con.acta.aclarar ? "La imagen se muestra con más contraste para que se vea la letra. " : "";
     return <ActaViva src={photo.original_url} lamina={con.acta} relato={relato} pie={<p>{pie}La lectura se hizo desde la foto y falta que una persona la revise.</p>} />;
@@ -65,7 +71,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function CapituloPage({ params }: Props) {
-  const session = await requireSession();
+  const session = await getSessionOptional();
   const route = await params;
   const historia = historiaLista(route.historia);
   const i = historia ? capituloDe(historia, route.capitulo) : -1;
@@ -75,23 +81,26 @@ export default async function CapituloPage({ params }: Props) {
   const base = `/historias/${historia.slug}`;
   const otra = capitulo.otra ? historiaLista(capitulo.otra) : null;
   const fotoIds = [capitulo.acta?.fotoId, capitulo.ademas?.acta?.fotoId].filter((x): x is string => Boolean(x));
-  const [people, selfId, fotos] = await Promise.all([
-    getFamilyChartData(session.treeId),
-    getLinkedPersonId(session.user.id),
-    fotoIds.length
-      ? getPool()
-          .query(
-            `select m.id, m.original_url, m.title, m.transcription, m.source_url from media m where m.id = any($1::uuid[]) and m.tree_id = $2 and ${photoVisibleSql(canEdit(session.role))}`,
-            [fotoIds, session.treeId],
-          )
-          .then((r) => r.rows as Foto[])
-      : Promise.resolve([] as Foto[]),
-  ]);
+  // Sin cuenta no se toca la base de datos: ni árbol, ni fotos, ni quién es quien lee.
+  const [people, selfId, fotos] = session
+    ? await Promise.all([
+        getFamilyChartData(session.treeId),
+        getLinkedPersonId(session.user.id),
+        fotoIds.length
+          ? getPool()
+              .query(
+                `select m.id, m.original_url, m.title, m.transcription, m.source_url from media m where m.id = any($1::uuid[]) and m.tree_id = $2 and ${photoVisibleSql(canEdit(session.role))}`,
+                [fotoIds, session.treeId],
+              )
+              .then((r) => r.rows as Foto[])
+          : Promise.resolve([] as Foto[]),
+      ])
+    : [[], null, [] as Foto[]];
   const photo = fotos.find((f) => f.id === capitulo.acta?.fotoId);
   const photo2 = fotos.find((f) => f.id === capitulo.ademas?.acta?.fotoId);
   const documentos = [photo, photo2].filter((f): f is Foto => Boolean(f));
   // El parentesco se dice siempre desde quien está leyendo; si no hay un lazo claro, no se dice.
-  const kinText = parentescoCon(selfId, capitulo.persona.id, people);
+  const kinText = session ? parentescoCon(selfId, capitulo.persona.id, people) : null;
 
   // Se lee hacia atrás en el tiempo: "seguir" va al capítulo más antiguo.
   const newer = i > 0 ? capitulos[i - 1] : null;
@@ -107,7 +116,18 @@ export default async function CapituloPage({ params }: Props) {
         </span>
         <span className="mt-2 block text-balance">{capitulo.titulo}</span>
       </h1>
-      {kinText && <p className="mt-3 text-[1.25rem] font-bold text-burdeos">{capitulo.persona.nombre} es {kinText}.</p>}
+      {kinText ? (
+        <p className="mt-3 text-[1.25rem] font-bold text-burdeos">{capitulo.persona.nombre} es {kinText}.</p>
+      ) : (
+        // Sin lazo conocido en el árbol (o sin cuenta): lo que la persona dijo de sí, o la forma neutral.
+        <ParentescoCapitulo
+          grupo={historia.grupo ?? historia.slug}
+          nombre={capitulo.persona.nombre}
+          pariente={historia.parientes?.[capitulo.persona.id]}
+          deQuien={historia.persona.nombre}
+          cambiarHref={base}
+        />
+      )}
       {capitulo.relato.map((p) => (
         <p key={p.texto} className="mt-3 text-[1.125rem] leading-relaxed">
           {p.texto}
@@ -118,12 +138,12 @@ export default async function CapituloPage({ params }: Props) {
   );
 
   // La imagen del capítulo anterior en el tiempo, que es el que sigue al leer.
-  const siguienteImagen = older?.mapa?.src ?? (older?.acta ? `${FICHA_PHOTO_PREFIX}${older.acta.fotoId}` : null);
+  const siguienteImagen = older?.mapa?.src ?? (session && older?.acta ? `${FICHA_PHOTO_PREFIX}${older.acta.fotoId}` : null);
 
   return (
     <Paso key={capitulo.anio}>
       <div className="historia-pagina zb album min-h-screen text-ink [color-scheme:light]">
-        <SectionHeader current="historias" />
+        <HistoriasHeader conCuenta={Boolean(session)} />
         <main className="mx-auto max-w-[88rem] px-4 py-6 sm:px-6 lg:py-10">
           <p className="zb-apoyo font-bold">
             <Link href={base} className="inline-flex min-h-11 items-center underline decoration-2 underline-offset-4 hover:text-teja">
@@ -145,7 +165,7 @@ export default async function CapituloPage({ params }: Props) {
           <Teclas izquierda={backHref} derecha={nextHref} />
           {siguienteImagen && <Precargar src={siguienteImagen} />}
 
-          <div className="mt-5">{bloque(capitulo, photo, relato)}</div>
+          <div className="mt-5">{bloque(capitulo, photo, relato, Boolean(session))}</div>
 
           {capitulo.ademas && (
             <section className="mt-12 border-t-2 border-line pt-8" aria-label={capitulo.ademas.titulo}>
@@ -161,6 +181,7 @@ export default async function CapituloPage({ params }: Props) {
                     </p>
                   ))}
                 </>,
+                Boolean(session),
               )}
             </section>
           )}
@@ -237,11 +258,13 @@ export default async function CapituloPage({ params }: Props) {
               <Espera />
             </Link>
           </nav>
-          <p className="mt-4">
-            <Link href={`/persona/${capitulo.persona.id}`} className="inline-flex min-h-12 items-center text-[1.125rem] font-bold underline decoration-2 underline-offset-4 hover:text-teja">
-              Ver la ficha de {capitulo.persona.nombre}
-            </Link>
-          </p>
+          {session && (
+            <p className="mt-4">
+              <Link href={`/persona/${capitulo.persona.id}`} className="inline-flex min-h-12 items-center text-[1.125rem] font-bold underline decoration-2 underline-offset-4 hover:text-teja">
+                Ver la ficha de {capitulo.persona.nombre}
+              </Link>
+            </p>
+          )}
         </main>
       </div>
     </Paso>

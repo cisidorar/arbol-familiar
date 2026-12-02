@@ -1,5 +1,5 @@
 // Primer filtro, antes de llegar a ninguna página: sin cookie de sesión no
-// se pasa del login. Es un chequeo rápido (solo mira que la cookie exista);
+// se pasa del login (salvo la portada y las historias, que son abiertas). Es un chequeo rápido (solo mira que la cookie exista);
 // la comprobación de verdad —que la sesión sea válida, de quién es y qué rol
 // tiene— la hace cada página y cada ruta de la API contra la base
 // (src/lib/auth/session.ts). Este filtro solo evita que alguien sin sesión
@@ -12,6 +12,8 @@ import { NextResponse, type NextRequest } from "next/server";
 const SESSION_COOKIE = "azb_session";
 
 function isPublic(pathname: string): boolean {
+  // Las historias son abiertas: las páginas y los mapas de época que cargan (/historias/<mapa>.jpg).
+  if (pathname === "/historias" || pathname.startsWith("/historias/")) return true;
   return pathname === "/" || pathname === "/login" || pathname.startsWith("/invitacion/");
 }
 

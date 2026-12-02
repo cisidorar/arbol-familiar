@@ -1,14 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import SectionHeader from "@/components/SectionHeader";
+import HistoriasHeader from "@/components/HistoriasHeader";
+import QuienEres from "../QuienEres";
 import Teclas from "../Teclas";
 import Paso, { ATRAS } from "../Paso";
 import { Etiqueta, LineaDeAnios } from "../partes";
 import { canEdit } from "@/lib/auth/roles";
-import { requireSession } from "@/lib/auth/session";
+import { getSessionOptional } from "@/lib/auth/session";
 import { datosCambiados, fotosQueFaltan } from "@/lib/data/historias";
-import { historiaLista } from "@/lib/historias";
+import { getLinkedPersonId } from "@/lib/data/users";
+import { HISTORIAS, historiaLista } from "@/lib/historias";
 import { RESPALDOS, type Respaldo } from "@/lib/historias/tipos";
 
 export const dynamic = "force-dynamic";
@@ -22,20 +24,27 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 /** La portada: qué se va a leer, cómo, y qué significa cada etiqueta. */
 export default async function PortadaPage({ params }: Props) {
-  const session = await requireSession();
+  // Sin cuenta la página no toca la base de datos: las historias se leen aunque esta no responda.
+  const session = await getSessionOptional();
   const historia = historiaLista((await params).historia);
   if (!historia) notFound();
   const base = `/historias/${historia.slug}`;
   const first = `${base}/${historia.capitulos[0].anio}`;
   // Solo quien puede editar ve si una ficha cambió después de que se escribió la historia.
-  const [cambios, sinFoto] = canEdit(session.role)
-    ? await Promise.all([datosCambiados(historia, session.treeId), fotosQueFaltan(historia, session.treeId)])
-    : [[], []];
+  const [cambios, sinFoto] =
+    session && canEdit(session.role)
+      ? await Promise.all([datosCambiados(historia, session.treeId), fotosQueFaltan(historia, session.treeId)])
+      : [[], []];
+  // Quien entró y tiene su lugar en el árbol ya ve su parentesco calculado; a los demás se les pregunta.
+  const preguntar = !session || !(await getLinkedPersonId(session.user.id));
+  const grupo = historia.grupo ?? historia.slug;
+  const deLaPareja = HISTORIAS.filter((h) => h.estado === "lista" && (h.grupo ?? h.slug) === grupo).map((h) => h.persona.nombre);
+  const nombres = deLaPareja.length === 2 ? `${deLaPareja[1]} y ${deLaPareja[0]}` : historia.persona.nombre;
 
   return (
     <Paso>
       <div className="historia-pagina zb album min-h-screen text-ink [color-scheme:light]">
-        <SectionHeader current="historias" />
+        <HistoriasHeader conCuenta={Boolean(session)} />
         <Teclas izquierda={null} derecha={first} />
         <main className="mx-auto max-w-3xl px-4 py-8 sm:px-6 lg:py-14">
           <p className="zb-apoyo font-bold">
@@ -53,6 +62,8 @@ export default async function PortadaPage({ params }: Props) {
               Comenzar →
             </Link>
           </p>
+
+          {preguntar && <QuienEres grupo={grupo} nombres={nombres} persona={historia.persona.nombre} />}
 
           {sinFoto.length > 0 && (
             <section aria-label="Fotos que faltan" className="mt-8 rounded-2xl border-2 border-teja bg-white p-5">

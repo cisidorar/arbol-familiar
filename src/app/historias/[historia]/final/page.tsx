@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import SectionHeader from "@/components/SectionHeader";
+import HistoriasHeader from "@/components/HistoriasHeader";
 import Teclas from "../../Teclas";
 import Paso, { VOLVER } from "../../Paso";
-import { requireSession } from "@/lib/auth/session";
+import { getSessionOptional } from "@/lib/auth/session";
 import { HISTORIAS, historiaLista } from "@/lib/historias";
 
 export const dynamic = "force-dynamic";
@@ -18,7 +18,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 /** El cierre: lo que falta saber y cómo contarlo. No guarda nada: abre WhatsApp para que cada quien escriba. */
 export default async function FinalPage({ params }: Props) {
-  await requireSession();
+  const session = await getSessionOptional();
   const historia = historiaLista((await params).historia);
   if (!historia) notFound();
   const base = `/historias/${historia.slug}`;
@@ -29,7 +29,7 @@ export default async function FinalPage({ params }: Props) {
   return (
     <Paso>
       <div className="historia-pagina zb album min-h-screen text-ink [color-scheme:light]">
-        <SectionHeader current="historias" />
+        <HistoriasHeader conCuenta={Boolean(session)} />
         <Teclas izquierda={last} derecha={null} />
         <main className="mx-auto max-w-3xl px-4 py-8 sm:px-6 lg:py-14">
           <h1 tabIndex={-1} className="font-slab text-[2.75rem] font-bold leading-[1.05] outline-none sm:text-6xl">¿Sabes algo más?</h1>
@@ -69,9 +69,11 @@ export default async function FinalPage({ params }: Props) {
             <Link href={base} transitionTypes={VOLVER} className="inline-flex min-h-12 items-center rounded-full border-2 border-ink bg-white px-6 text-[1.125rem] font-bold hover:bg-adobe-2">
               Leer desde el comienzo
             </Link>
-            <Link href={`/persona/${historia.persona.id}`} className="inline-flex min-h-12 items-center rounded-full border-2 border-ink bg-white px-6 text-[1.125rem] font-bold hover:bg-adobe-2">
-              Ver la ficha de {historia.persona.nombre}
-            </Link>
+            {session && (
+              <Link href={`/persona/${historia.persona.id}`} className="inline-flex min-h-12 items-center rounded-full border-2 border-ink bg-white px-6 text-[1.125rem] font-bold hover:bg-adobe-2">
+                Ver la ficha de {historia.persona.nombre}
+              </Link>
+            )}
             <Link href="/historias" className="inline-flex min-h-12 items-center rounded-full border-2 border-ink bg-white px-6 text-[1.125rem] font-bold hover:bg-adobe-2">
               Todas las historias
             </Link>

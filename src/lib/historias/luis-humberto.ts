@@ -268,6 +268,16 @@ const CAPITULOS: Capitulo[] = [
 
 export const LUIS_HUMBERTO: Historia = {
   slug: "luis-humberto",
+  grupo: "luis-y-juana",
+  // Generaciones por encima de Luis Humberto (0 = él). Carlota es la mamá de Clorinda; Isidoro y Pabla, los papás de Juan.
+  parientes: {
+    [PERSONAS.luis]: { gen: 0, sexo: "m" },
+    [PERSONAS.juan]: { gen: 1, sexo: "m" },
+    [PERSONAS.clorinda]: { gen: 1, sexo: "f" },
+    [PERSONAS.isidoro]: { gen: 2, sexo: "m" },
+    [PERSONAS.pabla]: { gen: 2, sexo: "f" },
+    [PERSONAS.carlota]: { gen: 2, sexo: "f" },
+  },
   estado: "lista",
   persona: { id: PERSONAS.luis, nombre: "Luis Humberto", completo: "Luis Humberto Erasmo Balcázar González" },
   lugar: "Buin y Paine",

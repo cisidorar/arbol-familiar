@@ -11,7 +11,7 @@ type Persona = GraphPerson & { data: GraphPerson["data"] & { birth_year?: number
  * primero y llevan su imagen; las que vienen muestran el año de nacimiento y llevan a la ficha: ninguna tarjeta
  * queda sin salida.
  */
-export default function HistoriasFamilia({ selfId, people, titulo = "h3" }: { selfId: string | null; people: Persona[]; titulo?: "h2" | "h3" }) {
+export default function HistoriasFamilia({ selfId, people, titulo = "h3", publico = false }: { selfId: string | null; people: Persona[]; titulo?: "h2" | "h3"; publico?: boolean }) {
   const byId = new Map(people.map((p) => [p.id, p]));
   const orden = [...HISTORIAS].sort((a, b) => Number(a.estado === "pronto") - Number(b.estado === "pronto"));
   return (
@@ -23,21 +23,21 @@ export default function HistoriasFamilia({ selfId, people, titulo = "h3" }: { se
           titulo={titulo}
           parentesco={parentescoCon(selfId, h.persona.id, people)}
           nacio={byId.get(h.persona.id)?.data.birth_year ?? null}
+          publico={publico}
         />
       ))}
     </ul>
   );
 }
 
-function Tarjeta({ historia: h, parentesco, nacio, titulo: Titulo }: { historia: Historia; parentesco: string | null; nacio: number | null; titulo: "h2" | "h3" }) {
+function Tarjeta({ historia: h, parentesco, nacio, titulo: Titulo, publico }: { historia: Historia; parentesco: string | null; nacio: number | null; titulo: "h2" | "h3"; publico: boolean }) {
   const lista = h.estado === "lista";
   const href = lista ? `/historias/${h.slug}` : `/persona/${h.persona.id}`;
-  return (
-    <li>
-      <Link
-        href={href}
-        className={`group al-mueve flex h-full overflow-hidden rounded-2xl border-2 bg-white sm:flex-col ${lista ? "border-burdeos" : "border-dashed border-ink/50"}`}
-      >
+  // Una historia que aún no se escribe lleva a su ficha, que pide cuenta: a una visita se le muestra sin enlace.
+  const sinEnlace = !lista && publico;
+  const clases = `group flex h-full overflow-hidden rounded-2xl border-2 bg-white sm:flex-col ${lista ? "border-burdeos" : "border-dashed border-ink/50"}`;
+  const contenido = (
+    <>
         {/* En el teléfono, las que vienen van compactas (el año al costado); la que se puede leer, grande. */}
         <span className={`relative block shrink-0 ${lista ? "hidden aspect-[16/10] w-full sm:block" : "grid w-24 place-items-center bg-adobe-2 sm:aspect-[16/10] sm:w-full"}`}>
           {lista && h.tarjeta ? (
@@ -60,13 +60,18 @@ function Tarjeta({ historia: h, parentesco, nacio, titulo: Titulo }: { historia:
               <span className="inline-flex min-h-12 items-center rounded-full bg-teja px-6 text-[1.125rem] font-bold text-white group-hover:bg-burdeos">Leer la historia →</span>
             ) : (
               <span className="text-base">
-                <span className="font-bold">En preparación.</span>{" "}
-                <span className="underline decoration-2 underline-offset-4 group-hover:text-teja">Ver su ficha</span>
+                <span className="font-bold">En preparación.</span>
+                {!sinEnlace && (
+                  <>
+                    {" "}
+                    <span className="underline decoration-2 underline-offset-4 group-hover:text-teja">Ver su ficha</span>
+                  </>
+                )}
               </span>
             )}
           </span>
         </span>
-      </Link>
-    </li>
+    </>
   );
+  return <li>{sinEnlace ? <div className={clases}>{contenido}</div> : <Link href={href} className={`${clases} al-mueve`}>{contenido}</Link>}</li>;
 }

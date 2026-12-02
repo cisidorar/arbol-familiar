@@ -47,10 +47,18 @@ export type Capitulo = {
 /** Una fecha de una ficha en la que se apoya el texto: si alguien la cambia, hay que releer la historia. */
 export type Dato = { personaId: string; hecho: "BIRT" | "BAPM" | "DEAT" | "BURI" | "MARR"; fecha: string; que: string };
 
+export type Sexo = "m" | "f";
+/** Quién es una persona respecto de la de la historia: generaciones por encima de ella (0 = ella misma o su pareja). */
+export type Pariente = { gen: number; sexo: Sexo };
+
 /** Una historia contada desde una persona hacia atrás. "pronto": se anuncia en Inicio, pero todavía no se escribe. */
 export type Historia = {
   /** La dirección: /historias/<slug>. */
   slug: string;
+  /** Historias de una pareja comparten el grupo: quien dice cómo es ella de Luis Humberto no tiene que decirlo de nuevo con Juana. */
+  grupo?: string;
+  /** Para decir el parentesco sin cuenta ("la abuela de…", "tu bisabuela"). Por id de persona; la que falta no lleva frase. */
+  parientes?: Record<string, Pariente>;
   estado: "lista" | "pronto";
   persona: { id: string; nombre: string; completo: string };
   /** Dónde ocurre, en pocas palabras ("Romeral y Curicó"). */
