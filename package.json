@@ -35,6 +35,7 @@
     "db:ordenar-jose-dolores": "tsx scripts/ordenar-jose-dolores.ts",
     "db:fechas-isidora": "tsx scripts/fechas-hijos-isidora.ts",
     "db:export": "tsx scripts/export-completo.ts",
+    "db:actas-historias": "tsx scripts/exportar-actas-historias.ts",
     "db:a-supabase": "tsx scripts/migrar-a-supabase.ts",
     "investigacion": "tsx scripts/investigacion.ts",
     "usuario": "tsx scripts/usuarios.ts",

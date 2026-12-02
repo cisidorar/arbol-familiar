@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import TreeApp from "@/components/TreeApp";
 import Landing from "@/components/Landing";
 import { getSessionOptional, requireSession } from "@/lib/auth/session";
@@ -9,6 +10,16 @@ import { getFamilyChartData } from "@/lib/data/tree";
 export const dynamic = "force-dynamic";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// Quien llega sin cuenta (a veces desde un buscador) ve las historias: el título y la descripción lo dicen. Quien entró
+// conserva el título del archivo.
+export async function generateMetadata(): Promise<Metadata> {
+  if (await getSessionOptional()) return {};
+  return {
+    title: "Historias de la familia Zamora Balcázar",
+    description: "La vida de nuestros antepasados contada hacia atrás, con sus actas y los mapas de su época: Buin, Paine, Romeral y Curicó.",
+  };
+}
 
 export default async function Home({ searchParams }: { searchParams: Promise<{ persona?: string }> }) {
   // Sin sesión se ve el Inicio abierto (las historias): no toca la base de datos, así que sigue en pie aunque esta se

@@ -126,7 +126,7 @@ Toda la app (inicio, fichas, cementerios, mapa, pendientes, administración, por
 - El encuadre viaja 450 ms hasta su destino (`useTweenBox`); al arrastrar no. La comuna entra al panel desde la derecha y la lista vuelve desde la izquierda. Con "reducir movimiento" el mapa cambia directo.
 
 **Fotos de actas:**
-- Las ve toda la familia con cuenta; quien solo lee no ve las ligadas a alguien vivo (`photoVisibleSql`). La tarjeta del árbol dice cuántas hay ("4 fotos", burdeos, bajo la silueta). En la ficha y la página de la persona cada acta va junto al hecho que documenta, con "Ver el acta"; las de sepultura con lugar van en el recuadro "Sepultada en". Se ubican por el título y el año (`photo-events.ts`); ante la duda quedan en "Otras fotos de actas".
+- Las ve toda la familia con cuenta; quien solo lee no ve las ligadas a alguien vivo (`photoVisibleSql`). Las 12 que usan las historias también se ven sin cuenta, con sus acercamientos: `npm run db:actas-historias` las copia a `public/historias/actas/` (nunca una ligada a alguien vivo) y escribe `actas-publicas.ts`; así siguen en pie aunque la base se apague. Si una historia cambia de acta, hay que volver a correr el script. La tarjeta del árbol dice cuántas hay ("4 fotos", burdeos, bajo la silueta). En la ficha y la página de la persona cada acta va junto al hecho que documenta, con "Ver el acta"; las de sepultura con lugar van en el recuadro "Sepultada en". Se ubican por el título y el año (`photo-events.ts`); ante la duda quedan en "Otras fotos de actas".
 
 **Pasar a la ficha (Tareas):**
 - Bajo cada foto de una tarea, "Pasar a la ficha": se ven la foto, las personas (hasta 4), el tipo, el año, la transcripción opcional, el origen (el enlace del espacio donde se subió) y cómo quedará titulada. Avisa si la misma imagen ya está en una ficha.
@@ -156,7 +156,8 @@ Toda la app (inicio, fichas, cementerios, mapa, pendientes, administración, por
 
 **Historias de la familia (lo principal del archivo, `/historias`):**
 - Una historia por persona, cada una en su archivo de `src/lib/historias/` y sumada en `index.ts`. "pronto" se anuncia sin abrirse: su tarjeta lleva a la ficha.
-- En Inicio van justo después del saludo y el buscador; la fecha más cercana queda al lado y las demás, debajo. Tarjetas (`HistoriasFamilia`): la lista primero, con borde burdeos, imagen y botón teja; las que vienen, con borde punteado y el año de nacimiento. La imagen de la tarjeta es un recorte liviano de algo de dominio público, nunca un acta.
+- Inicio sin cuenta (`Landing.tsx`, sin base de datos): título «Historias de la familia Zamora Balcázar», una ficha de papel con la pareja (la pareja se presenta junta para no repetir la lista), las historias con su mapa, «Próximamente» como lista corta (no como recuadros vacíos), «Cómo saber si algo está probado» plegado, cómo entrar y «¿Tienes algo de la familia?» con botón de WhatsApp. Un solo movimiento: la ficha del encabezado llega una vez (`al-ficha`, 280 ms, transform y opacidad). Las píldoras de texto no se usan para cosas que no se tocan.
+- En Inicio (con cuenta) van justo después del saludo y el buscador; la fecha más cercana queda al lado y las demás, debajo. Tarjetas (`HistoriasFamilia`): la lista primero, con borde burdeos, imagen y botón teja; las que vienen, con borde punteado y el año de nacimiento. La imagen de la tarjeta es un recorte liviano de algo de dominio público, nunca un acta.
 - Cada historia declara en `datos` las fechas de las fichas en que se apoya; si cambian, la portada avisa a quien puede editar.
 - Menú: "Historias" va después de "Inicio". La barra del teléfono tiene cinco secciones y "Tareas" pasó al menú de la cuenta. Bajo 1536 px el menú y el nombre del encabezado se compactan para caber en una fila.
 

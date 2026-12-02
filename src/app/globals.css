@@ -791,6 +791,12 @@ div.f3 div.card-collapse:hover::before {
 @media (prefers-reduced-motion: reduce) {
   details[open] > .al-aparece { animation: al-fundido 220ms ease; }
 }
+/* La ficha del encabezado de Inicio llega una sola vez, al abrir la página: sube 8 px y aparece. Es el único movimiento
+   de la portada. El giro de las fichas es la propiedad `rotate`, aparte de `transform`, así que se suman sin pisarse. */
+.al-ficha { animation: al-fundido 240ms ease backwards; }
+@media (prefers-reduced-motion: no-preference) {
+  .al-ficha { animation: al-sube 280ms var(--al-salida) backwards; }
+}
 
 /* Mapa de orígenes. El encuadre viaja con useTweenBox; esto cubre el resto. */
 @keyframes al-aparece-quieto { from { opacity: 0; } }

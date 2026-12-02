@@ -19,6 +19,7 @@ import { getPool } from "@/lib/db/pool";
 import { getFamilyChartData } from "@/lib/data/tree";
 import { getLinkedPersonId } from "@/lib/data/users";
 import { capituloDe, historiaLista } from "@/lib/historias";
+import { ACTAS_PUBLICAS } from "@/lib/historias/actas-publicas";
 import { parentescoCon } from "@/lib/historias/parentesco";
 import { FICHA_PHOTO_PREFIX, photoVisibleSql } from "@/lib/privacy";
 
@@ -29,13 +30,16 @@ type Foto = { id: string; original_url: string; title: string; transcription: st
 
 /** La imagen que se mira de cerca (acta o mapa) junto a su relato; sin imagen, queda solo el relato. */
 function bloque(con: Pick<Capitulo, "acta" | "mapa">, photo: Foto | undefined, relato: React.ReactNode, conCuenta: boolean) {
-  // Sin cuenta no hay imagen del acta: se cuenta lo que dice (los mapas de época son de dominio público y sí se ven).
-  if (con.acta && !conCuenta) {
-    return <ActaLeida lamina={con.acta} relato={relato} pie={con.acta.aclarar ? "La foto original es de tinta tenue." : undefined} />;
-  }
-  if (con.acta && photo) {
-    const pie = con.acta.aclarar ? "La imagen se muestra con más contraste para que se vea la letra. " : "";
-    return <ActaViva src={photo.original_url} lamina={con.acta} relato={relato} pie={<p>{pie}La lectura se hizo desde la foto y falta que una persona la revise.</p>} />;
+  // Con cuenta, la foto sale de la base (con la regla de personas vivas); sin cuenta, del archivo publicado del sitio.
+  // Así los acercamientos se ven igual para todos y las historias siguen enteras aunque la base se apague.
+  if (con.acta) {
+    const src = conCuenta ? photo?.original_url : ACTAS_PUBLICAS[con.acta.fotoId];
+    if (src) {
+      const pie = con.acta.aclarar ? "La imagen se muestra con más contraste para que se vea la letra. " : "";
+      return <ActaViva src={src} lamina={con.acta} relato={relato} pie={<p>{pie}La lectura se hizo desde la foto y falta que una persona la revise.</p>} />;
+    }
+    // Un acta cuya imagen no está publicada se cuenta con palabras.
+    if (!conCuenta) return <ActaLeida lamina={con.acta} relato={relato} pie={con.acta.aclarar ? "La foto original es de tinta tenue." : undefined} />;
   }
   if (con.mapa) {
     return (
@@ -138,7 +142,7 @@ export default async function CapituloPage({ params }: Props) {
   );
 
   // La imagen del capítulo anterior en el tiempo, que es el que sigue al leer.
-  const siguienteImagen = older?.mapa?.src ?? (session && older?.acta ? `${FICHA_PHOTO_PREFIX}${older.acta.fotoId}` : null);
+  const siguienteImagen = older?.mapa?.src ?? (older?.acta ? (session ? `${FICHA_PHOTO_PREFIX}${older.acta.fotoId}` : (ACTAS_PUBLICAS[older.acta.fotoId] ?? null)) : null);
 
   return (
     <Paso key={capitulo.anio}>

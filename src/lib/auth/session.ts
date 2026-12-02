@@ -88,7 +88,7 @@ export async function getSessionOptional(): Promise<Session | null> {
   try {
     return await getSession();
   } catch (err) {
-    console.error("[sesión] la base no respondió; se muestra la versión sin cuenta:", err instanceof Error ? err.message : err);
+    console.warn("[sesión] la base no respondió; se muestra la versión sin cuenta:", err instanceof Error ? err.message : err);
     return null;
   }
 }
