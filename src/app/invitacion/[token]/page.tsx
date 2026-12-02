@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import AuthShell from "@/components/AuthShell";
+import Link from "next/link";
 import { LinkButton, Notice } from "@/components/ui";
 import { AcceptInviteForm } from "@/components/AuthForms";
 import { MIN_PASSWORD_LENGTH } from "@/lib/auth/password";
@@ -24,10 +25,13 @@ export default async function InvitationPage({ params }: { params: Promise<{ tok
       <AuthShell title="Este enlace ya no sirve" heading="Archivo Zamora Balcázar" lead="Cada enlace de invitación sirve una sola vez.">
         <Notice kind="aviso">
           Este enlace venció o ya se usó. Si ya creaste tu cuenta, no necesitas otro: entra con tu correo y tu contraseña. Si todavía no la
-          creas o no recuerdas la contraseña, pídele un enlace nuevo a quien administra el archivo.
+          creas, pídele un enlace nuevo a quien administra el archivo.
         </Notice>
-        <div className="mt-6">
+        <div className="mt-6 flex flex-col items-start gap-4">
           <LinkButton href="/login">Entrar con mi cuenta</LinkButton>
+          <Link href="/recuperar" className="inline-flex min-h-12 items-center text-[1.0625rem] font-bold underline decoration-2 underline-offset-4 hover:text-terra">
+            Ya tengo cuenta y no recuerdo la contraseña: pedir un enlace nuevo
+          </Link>
         </div>
       </AuthShell>
     );

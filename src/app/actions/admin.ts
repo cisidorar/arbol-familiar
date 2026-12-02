@@ -3,7 +3,6 @@
 // Acciones de la pantalla de administración. Cada una vuelve a comprobar en
 // el servidor que quien la llama es administrador: esconder el botón no basta.
 
-import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { ROLE_LABELS, canAdmin, isRole, normalizeEmail } from "@/lib/auth/roles";
 import { getSession } from "@/lib/auth/session";
@@ -21,6 +20,7 @@ import {
   revokeInvitation,
   setMemberRole,
 } from "@/lib/data/users";
+import { inviteLink as linkFor } from "@/lib/auth/invite-link";
 import { inviteEmail, mailConfigured, resetEmail, sendMail } from "@/lib/mail";
 
 export type AdminState =
@@ -40,16 +40,6 @@ export type AdminState =
 async function adminSession() {
   const session = await getSession();
   return session && canAdmin(session.role) ? session : null;
-}
-
-async function linkFor(token: string): Promise<string> {
-  // APP_URL fija el dominio de los enlaces (en Vercel: https://<tu dominio>). Sin ella se deduce del pedido.
-  const base = process.env.APP_URL?.replace(/\/+$/, "");
-  if (base) return `${base}/invitacion/${token}`;
-  const h = await headers();
-  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
-  const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") || host.startsWith("127.") ? "http" : "https");
-  return `${proto}://${host}/invitacion/${token}`;
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

@@ -93,6 +93,7 @@ const EVENT_LABELS: Record<SecurityEvent, string> = {
   invitacion_reenviada: "Reenvió una invitación",
   enlace_contrasena_creado: "Creó un enlace de contraseña",
   contrasena_cambiada: "Cambió su contraseña",
+  recuperacion_pedida: "Pidió recuperar su contraseña",
   rol_cambiado: "Cambió un rol",
   acceso_quitado: "Quitó un acceso",
   vinculo_cambiado: "Cambió un vínculo con el árbol",

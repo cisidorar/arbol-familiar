@@ -14,7 +14,7 @@ const SESSION_COOKIE = "azb_session";
 function isPublic(pathname: string): boolean {
   // Las historias son abiertas: las páginas y los mapas de época que cargan (/historias/<mapa>.jpg).
   if (pathname === "/historias" || pathname.startsWith("/historias/")) return true;
-  return pathname === "/" || pathname === "/login" || pathname.startsWith("/invitacion/");
+  return pathname === "/" || pathname === "/login" || pathname === "/recuperar" || pathname.startsWith("/invitacion/");
 }
 
 export function proxy(request: NextRequest) {

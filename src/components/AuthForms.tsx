@@ -1,8 +1,9 @@
 "use client";
 
-import { useActionState, useState } from "react";
-import { acceptInvite, login } from "@/app/actions/auth";
-import { Button, Field, Notice } from "./ui";
+import Link from "next/link";
+import { useActionState, useEffect, useRef, useState } from "react";
+import { acceptInvite, login, requestPasswordReset } from "@/app/actions/auth";
+import { Button, Field, LinkButton, Notice } from "./ui";
 
 // Pantallas de entrada con la guía de estilo: campos con borde, un solo botón
 // negro y mensajes en tono de conversación.
@@ -20,7 +21,7 @@ function Submit({ pending, idle, busy }: { pending: boolean; idle: string; busy:
 /** Casilla con palabras: mostrar lo que se escribe, para quien no ve bien los puntos. */
 function ShowPassword({ shown, onChange }: { shown: boolean; onChange: (shown: boolean) => void }) {
   return (
-    <label className="flex min-h-12 cursor-pointer items-center gap-3 text-[1.0625rem]">
+    <label className="flex min-h-12 cursor-pointer items-center gap-3 text-lg">
       <input
         type="checkbox"
         checked={shown}
@@ -35,7 +36,6 @@ function ShowPassword({ shown, onChange }: { shown: boolean; onChange: (shown: b
 export function LoginForm() {
   const [state, action, pending] = useActionState(login, undefined);
   const [shown, setShown] = useState(false);
-  const [forgot, setForgot] = useState(false);
   return (
     <form action={action} className="flex flex-col gap-5">
       <Field
@@ -54,15 +54,9 @@ export function LoginForm() {
           <label htmlFor="password" className="text-[1.125rem] font-bold">
             Contraseña
           </label>
-          <button
-            type="button"
-            onClick={() => setForgot((f) => !f)}
-            aria-expanded={forgot}
-            aria-controls="olvido"
-            className="text-base text-ink underline decoration-2 underline-offset-4 hover:text-terra"
-          >
+          <Link href="/recuperar" className="inline-flex min-h-11 items-center text-base font-bold text-ink underline decoration-2 underline-offset-4 hover:text-terra">
             ¿La olvidaste?
-          </button>
+          </Link>
         </div>
         <div className="relative">
           <input
@@ -82,15 +76,8 @@ export function LoginForm() {
             {shown ? "Ocultar" : "Mostrar"}
           </button>
         </div>
-        {forgot && (
-          <div id="olvido" className="mt-2">
-            <Notice kind="info">
-              Pídele a quien administra el archivo que te mande un enlace nuevo para elegir otra contraseña.
-            </Notice>
-          </div>
-        )}
       </div>
-      <label className="flex min-h-12 cursor-pointer items-center gap-3 text-[1.0625rem]">
+      <label className="flex min-h-12 cursor-pointer items-center gap-3 text-lg">
         <input type="checkbox" name="remember" defaultChecked className="h-6 w-6 shrink-0 accent-ink" />
         Mantener la sesión abierta en este equipo
       </label>
@@ -100,6 +87,68 @@ export function LoginForm() {
           {pending ? "Entrando…" : "Entrar"}
         </Button>
       </div>
+    </form>
+  );
+}
+
+/** Pedir el enlace para elegir otra contraseña. Tras enviar, la misma pantalla dice qué pasó y qué hacer si no llega. */
+export function RecoverForm({ hours }: { hours: number }) {
+  const [state, action, pending] = useActionState(requestPasswordReset, undefined);
+  // Quien se equivocó de correo vuelve al formulario; el próximo envío trae un estado nuevo y lo reemplaza.
+  const [dismissed, setDismissed] = useState<unknown>(null);
+  const aviso = useRef<HTMLHeadingElement>(null);
+  const sent = state && "sent" in state && state !== dismissed ? state : null;
+  // Al aparecer la confirmación el foco pasa a ella: sin esto, quien usa teclado o lector de pantalla se queda en un botón que ya no está.
+  useEffect(() => {
+    if (sent) aviso.current?.focus();
+  }, [sent]);
+
+  if (sent) {
+    return (
+      <div className="flex flex-col gap-5">
+        <Notice kind="listo">
+          <h2 ref={aviso} tabIndex={-1} className="text-[1.25rem] font-bold focus:!outline-none">Revisa tu correo.</h2>
+          <p className="mt-1">
+            Si <strong className="break-all">{sent.email}</strong> está en el archivo, te mandamos un enlace para elegir otra contraseña.
+          </p>
+        </Notice>
+        <ul className="zb-texto flex list-disc flex-col gap-2 pl-6">
+          <li>Puede tardar un par de minutos. Mira también en spam o en promociones.</li>
+          <li>El enlace sirve una sola vez y vence en {hours} horas.</li>
+          <li>Si pediste varios, usa el último que te llegó.</li>
+        </ul>
+        <LinkButton href="/login" className="w-full">Volver a entrar</LinkButton>
+        <button
+          type="button"
+          onClick={() => setDismissed(state)}
+          className="inline-flex min-h-12 items-center self-start text-lg font-bold underline decoration-2 underline-offset-4 hover:text-terra"
+        >
+          ¿Escribiste mal el correo? Escríbelo otra vez
+        </button>
+      </div>
+    );
+  }
+
+  const error = state && "error" in state ? state : null;
+  return (
+    <form action={action} className="flex flex-col gap-5">
+      <Field
+        id="email"
+        name="email"
+        label="Correo electrónico"
+        type="email"
+        placeholder="nombre@correo.com"
+        autoComplete="username"
+        required
+        autoFocus
+        defaultValue={error?.email}
+        hint="El mismo con el que te invitaron."
+      />
+      {error && <Notice kind="aviso">{error.error}</Notice>}
+      <Submit pending={pending} idle="Enviarme el enlace" busy="Enviando…" />
+      <Link href="/login" className="inline-flex min-h-12 items-center self-start text-lg font-bold underline decoration-2 underline-offset-4 hover:text-terra">
+        Mejor recordé: volver a entrar
+      </Link>
     </form>
   );
 }

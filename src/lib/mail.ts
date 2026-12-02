@@ -121,7 +121,34 @@ export function inviteEmail(o: { inviter: string; link: string; days: number; pe
   };
 }
 
-export function resetEmail(o: { name: string; link: string; hours: number }) {
+export function resetEmail(o: {
+  name: string;
+  link: string;
+  hours: number;
+  /** Lo pidió la propia persona desde «¿La olvidaste?», no quien administra: cambia el texto y muestra la cuenta. */
+  own?: { email: string };
+}) {
+  if (o.own) {
+    const hello = o.name ? `Hola, ${o.name}.` : "Hola.";
+    const lines = [`${hello} Pediste cambiar tu contraseña del Archivo Zamora Balcázar. Toca el botón y elige una nueva: con ella vuelves a entrar.`];
+    const notes = [
+      `El enlace sirve una sola vez y vence en ${o.hours} horas.`,
+      "Al guardar la contraseña nueva se cierran las sesiones que tengas abiertas en otros aparatos.",
+      "¿No fuiste tú? Ignora este correo: tu contraseña sigue igual. Este correo no recibe respuestas.",
+    ];
+    return {
+      subject: "Tu enlace para elegir una contraseña nueva",
+      html: layout({
+        title: "Elige una contraseña nueva",
+        preview: `Sirve una sola vez y vence en ${o.hours} horas.`,
+        paragraphs: lines.map(esc),
+        ficha: { label: "Tu cuenta", value: o.own.email },
+        button: { label: "Elegir mi contraseña", href: o.link },
+        notes,
+      }),
+      text: `${lines.join("\n\n")}\n\nTu cuenta: ${o.own.email}\n\nElige tu contraseña aquí: ${o.link}\n\n${notes.join("\n\n")}`,
+    };
+  }
   const lines = [
     `Hola, ${o.name}. Quien administra el Archivo Zamora Balcázar te mandó este enlace para que elijas una contraseña nueva.`,
   ];

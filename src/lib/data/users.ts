@@ -190,6 +190,16 @@ export async function createInvitation(opts: {
   return { ok: true, id: rows[0].id, token };
 }
 
+/** Quien tiene cuenta con este correo y acceso a este árbol, o null. Para la recuperación de contraseña. */
+export async function findMemberByEmail(treeId: string, email: string): Promise<{ id: string; name: string; email: string } | null> {
+  const { rows } = await getPool().query(
+    `select u.id, u.name, u.email from users u join tree_members m on m.user_id = u.id
+     where m.tree_id = $1 and lower(u.email) = $2`,
+    [treeId, email],
+  );
+  return rows[0] ?? null;
+}
+
 /** Enlace para que alguien que ya tiene cuenta ponga una contraseña nueva. */
 export async function createPasswordReset(opts: {
   treeId: string;

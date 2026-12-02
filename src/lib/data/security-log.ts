@@ -18,6 +18,7 @@ export type SecurityEvent =
   | "invitacion_reenviada"
   | "enlace_contrasena_creado"
   | "contrasena_cambiada"
+  | "recuperacion_pedida"
   | "rol_cambiado"
   | "acceso_quitado"
   | "vinculo_cambiado";
@@ -60,6 +61,22 @@ export async function ipIsLimited(ip: string | null): Promise<boolean> {
     return rows[0].n >= MAX_FAILED_PER_IP;
   } catch {
     return false;
+  }
+}
+
+/** Cuántas veces ocurrió un evento, desde esta conexión o con este correo, en los últimos minutos. Sin registro, 0. */
+export async function countRecent(event: SecurityEvent, by: { ip?: string | null; email?: string | null }, minutes: number): Promise<number> {
+  if (!by.ip && !by.email) return 0;
+  try {
+    const { rows } = await getPool().query(
+      `select count(*)::int as n from security_log
+       where event = $1 and created_at > now() - make_interval(mins => $2)
+         and ($3::text is null or ip = $3) and ($4::text is null or email = $4)`,
+      [event, minutes, by.ip ?? null, by.email ?? null],
+    );
+    return rows[0].n;
+  } catch {
+    return 0;
   }
 }
 
