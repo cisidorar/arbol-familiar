@@ -268,7 +268,6 @@ const CAPITULOS: Capitulo[] = [
 
 export const LUIS_HUMBERTO: Historia = {
   slug: "luis-humberto",
-  grupo: "luis-y-juana",
   // Generaciones por encima de Luis Humberto (0 = él). Carlota es la mamá de Clorinda; Isidoro y Pabla, los papás de Juan.
   parientes: {
     [PERSONAS.luis]: { gen: 0, sexo: "m" },

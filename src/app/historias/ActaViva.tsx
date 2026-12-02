@@ -47,6 +47,7 @@ export default function ActaViva({
   // El movimiento vale solo para los acercamientos: se activa cuando la imagen ya está en su sitio.
   const [animar, setAnimar] = useState(false);
   const marcoRef = useRef<HTMLDivElement>(null);
+  const explicacionRef = useRef<HTMLDivElement>(null);
   const actual = detalles.find((d) => d.clave === elegido) ?? null;
 
   // Antes de pintar, para que al cambiar de capítulo la imagen aparezca ya centrada.
@@ -66,6 +67,23 @@ export default function ActaViva({
     const id = requestAnimationFrame(() => requestAnimationFrame(() => setAnimar(true)));
     return () => cancelAnimationFrame(id);
   }, [medido]);
+
+  // En el teléfono la explicación va bajo los botones y, según dónde se esté leyendo, podía quedar fuera de la pantalla
+  // (había que bajar para leer lo que se acababa de acercar). Al elegir una parte se sube solo lo justo para ver el acta
+  // y su texto a la vez: nunca más de lo que deja el acta a la vista, y sin animar con "reducir movimiento".
+  useEffect(() => {
+    if (!elegido || window.matchMedia("(min-width: 1024px)").matches) return;
+    const id = requestAnimationFrame(() => {
+      const el = marcoRef.current;
+      const texto = explicacionRef.current;
+      if (!el || !texto) return;
+      const falta = texto.getBoundingClientRect().bottom - (window.innerHeight - 12);
+      const margen = el.getBoundingClientRect().top - 12;
+      const mover = Math.min(falta, margen);
+      if (mover > 8) window.scrollBy({ top: mover, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    });
+    return () => cancelAnimationFrame(id);
+  }, [elegido]);
 
   const vista = zoomFor(marco, imagen, actual?.zona ?? null);
 
@@ -111,7 +129,7 @@ export default function ActaViva({
         </div>
       </figure>
 
-      <div className="order-4 min-h-[6.5rem]" aria-live="polite">
+      <div ref={explicacionRef} className="order-4 min-h-[6.5rem]" aria-live="polite">
         {actual ? (
           <div key={actual.clave} className="historia-aparece">
             <p className="text-[1.25rem] leading-snug">{actual.texto}</p>
@@ -135,7 +153,7 @@ export default function ActaViva({
               type="button"
               aria-pressed={elegido === d.clave}
               onClick={() => setElegido(elegido === d.clave ? null : d.clave)}
-              className={`al-mueve min-h-14 rounded-2xl border-2 px-3.5 py-2 text-left text-[1.0625rem] font-bold leading-snug lg:min-h-12 lg:rounded-full lg:px-5 lg:text-[1.125rem] ${
+              className={`al-mueve min-h-14 rounded-2xl border-2 px-3.5 py-2 text-left text-lg font-bold leading-snug lg:min-h-12 lg:rounded-full lg:px-5 ${
                 elegido === d.clave ? "border-burdeos bg-burdeos text-white" : "border-ink bg-white text-ink hover:bg-adobe-2"
               }`}
             >

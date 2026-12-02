@@ -55,9 +55,7 @@ export type Pariente = { gen: number; sexo: Sexo };
 export type Historia = {
   /** La dirección: /historias/<slug>. */
   slug: string;
-  /** Historias de una pareja comparten el grupo: quien dice cómo es ella de Luis Humberto no tiene que decirlo de nuevo con Juana. */
-  grupo?: string;
-  /** Para decir el parentesco sin cuenta ("la abuela de…", "tu bisabuela"). Por id de persona; la que falta no lleva frase. */
+  /** Para decir el parentesco sin cuenta ("la abuela de…"). Por id de persona; la que falta no lleva frase. */
   parientes?: Record<string, Pariente>;
   estado: "lista" | "pronto";
   persona: { id: string; nombre: string; completo: string };

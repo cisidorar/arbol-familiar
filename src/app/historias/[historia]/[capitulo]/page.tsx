@@ -6,7 +6,6 @@ import HistoriasHeader from "@/components/HistoriasHeader";
 import FotosActas from "@/components/FotosActas";
 import ActaLeida from "../../ActaLeida";
 import ActaViva from "../../ActaViva";
-import ParentescoCapitulo from "../../ParentescoCapitulo";
 import Teclas from "../../Teclas";
 import AnioViaje from "../../AnioViaje";
 import Espera from "../../Espera";
@@ -21,6 +20,7 @@ import { getLinkedPersonId } from "@/lib/data/users";
 import { capituloDe, historiaLista } from "@/lib/historias";
 import { ACTAS_PUBLICAS } from "@/lib/historias/actas-publicas";
 import { parentescoCon } from "@/lib/historias/parentesco";
+import { parentescoNeutral } from "@/lib/historias/parentesco-generico";
 import { FICHA_PHOTO_PREFIX, photoVisibleSql } from "@/lib/privacy";
 
 export const dynamic = "force-dynamic";
@@ -105,6 +105,9 @@ export default async function CapituloPage({ params }: Props) {
   const documentos = [photo, photo2].filter((f): f is Foto => Boolean(f));
   // El parentesco se dice siempre desde quien está leyendo; si no hay un lazo claro, no se dice.
   const kinText = session ? parentescoCon(selfId, capitulo.persona.id, people) : null;
+  const pariente = historia.parientes?.[capitulo.persona.id];
+  const lazo = pariente ? parentescoNeutral(pariente, historia.persona.nombre) : null;
+  const neutral = lazo ? `${capitulo.persona.nombre} es ${lazo}.` : null;
 
   // Se lee hacia atrás en el tiempo: "seguir" va al capítulo más antiguo.
   const newer = i > 0 ? capitulos[i - 1] : null;
@@ -120,17 +123,10 @@ export default async function CapituloPage({ params }: Props) {
         </span>
         <span className="mt-2 block text-balance">{capitulo.titulo}</span>
       </h1>
-      {kinText ? (
-        <p className="mt-3 text-[1.25rem] font-bold text-burdeos">{capitulo.persona.nombre} es {kinText}.</p>
-      ) : (
-        // Sin lazo conocido en el árbol (o sin cuenta): lo que la persona dijo de sí, o la forma neutral.
-        <ParentescoCapitulo
-          grupo={historia.grupo ?? historia.slug}
-          nombre={capitulo.persona.nombre}
-          pariente={historia.parientes?.[capitulo.persona.id]}
-          deQuien={historia.persona.nombre}
-          cambiarHref={base}
-        />
+      {/* Con cuenta y un lazo conocido en el árbol, desde quien lee ("tu bisabuela"); en los demás casos, desde la persona
+          de la historia ("la abuela de Luis Humberto"): igual para todos, sin preguntar nada. */}
+      {(kinText ? `${capitulo.persona.nombre} es ${kinText}.` : neutral) && (
+        <p className="mt-3 text-[1.25rem] font-bold text-burdeos">{kinText ? `${capitulo.persona.nombre} es ${kinText}.` : neutral}</p>
       )}
       {capitulo.relato.map((p) => (
         <p key={p.texto} className="mt-3 text-[1.125rem] leading-relaxed">

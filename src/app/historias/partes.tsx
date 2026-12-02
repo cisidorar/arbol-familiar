@@ -27,7 +27,7 @@ export function LineaDeAnios({ base, capitulos, actual }: { base: string; capitu
               transitionTypes={i > aqui ? ATRAS : VOLVER}
               aria-current={here ? "step" : undefined}
               className={`relative inline-flex min-h-11 items-center rounded-full font-maquina ${
-                here ? "bg-burdeos px-2.5 text-[1.125rem] text-white sm:px-3.5 sm:text-[1.25rem]" : "px-1 text-base text-gris underline decoration-line decoration-2 underline-offset-4 hover:text-ink hover:decoration-ink sm:px-3"
+                here ? "bg-burdeos px-2.5 text-[1.125rem] text-white sm:px-3.5 sm:text-[1.25rem]" : "px-1 text-lg text-ink underline decoration-ink/40 decoration-2 underline-offset-4 hover:decoration-ink sm:px-3"
               }`}
             >
               {c.anio}

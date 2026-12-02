@@ -751,7 +751,7 @@ div.f3 div.card-collapse:hover::before {
 /* Sello redondo de la cabecera (decorativo). */
 .sello-redondo { color: var(--color-burdeos); }
 @media (prefers-reduced-motion: no-preference) {
-  .al-mueve { transition: transform 200ms ease-out, background-color 200ms ease-out, color 200ms ease-out; }
+  .al-mueve { transition: transform 160ms var(--al-salida), background-color 160ms var(--al-salida), color 160ms var(--al-salida); }
   .al-mueve:active { transform: scale(0.98); }
 }
 .al-titulo { font-family: var(--font-slab); font-weight: 700; font-size: clamp(1.6rem, 4.5vw, 2rem); line-height: 1.2; }

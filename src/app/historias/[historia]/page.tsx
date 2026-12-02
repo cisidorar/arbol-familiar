@@ -2,15 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import HistoriasHeader from "@/components/HistoriasHeader";
-import QuienEres from "../QuienEres";
 import Teclas from "../Teclas";
 import Paso, { ATRAS } from "../Paso";
 import { Etiqueta, LineaDeAnios } from "../partes";
 import { canEdit } from "@/lib/auth/roles";
 import { getSessionOptional } from "@/lib/auth/session";
 import { datosCambiados, fotosQueFaltan } from "@/lib/data/historias";
-import { getLinkedPersonId } from "@/lib/data/users";
-import { HISTORIAS, historiaLista } from "@/lib/historias";
+import { historiaLista } from "@/lib/historias";
 import { RESPALDOS, type Respaldo } from "@/lib/historias/tipos";
 
 export const dynamic = "force-dynamic";
@@ -35,12 +33,6 @@ export default async function PortadaPage({ params }: Props) {
     session && canEdit(session.role)
       ? await Promise.all([datosCambiados(historia, session.treeId), fotosQueFaltan(historia, session.treeId)])
       : [[], []];
-  // Quien entró y tiene su lugar en el árbol ya ve su parentesco calculado; a los demás se les pregunta.
-  const preguntar = !session || !(await getLinkedPersonId(session.user.id));
-  const grupo = historia.grupo ?? historia.slug;
-  const deLaPareja = HISTORIAS.filter((h) => h.estado === "lista" && (h.grupo ?? h.slug) === grupo).map((h) => h.persona.nombre);
-  const nombres = deLaPareja.length === 2 ? `${deLaPareja[1]} y ${deLaPareja[0]}` : historia.persona.nombre;
-
   return (
     <Paso>
       <div className="historia-pagina zb album min-h-screen text-ink [color-scheme:light]">
@@ -62,8 +54,6 @@ export default async function PortadaPage({ params }: Props) {
               Comenzar →
             </Link>
           </p>
-
-          {preguntar && <QuienEres grupo={grupo} nombres={nombres} persona={historia.persona.nombre} />}
 
           {sinFoto.length > 0 && (
             <section aria-label="Fotos que faltan" className="mt-8 rounded-2xl border-2 border-teja bg-white p-5">

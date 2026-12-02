@@ -159,7 +159,6 @@ const CAPITULOS: Capitulo[] = [
 
 export const JUANA: Historia = {
   slug: "juana",
-  grupo: "luis-y-juana",
   // Generaciones por encima de Juana (0 = ella): su mamá, el papá de su mamá y la mamá de él.
   parientes: {
     [PERSONAS.juana]: { gen: 0, sexo: "f" },
