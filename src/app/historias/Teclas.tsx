@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { ATRAS, VOLVER } from "./Paso";
@@ -11,7 +10,6 @@ let yaHuboPagina = false;
 /**
  * Lo que pasa a nivel de página al leer una historia:
  * - En el computador, las flechas del teclado pasan de capítulo (para leer en grupo).
- * - Los dos capítulos vecinos se piden de antemano, aunque sus botones estén abajo, fuera de la vista.
  * - Al cambiar de página el foco pasa al título: sin eso, quien navega con teclado o lector de pantalla se
  *   queda en un botón que ya no existe.
  */
@@ -34,9 +32,5 @@ export default function Teclas({ izquierda, derecha }: { izquierda: string | nul
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [izquierda, derecha, router]);
-  return (
-    <>
-      {[izquierda, derecha].map((to) => to && <Link key={to} href={to} prefetch tabIndex={-1} aria-hidden="true" className="sr-only">.</Link>)}
-    </>
-  );
+  return null;
 }

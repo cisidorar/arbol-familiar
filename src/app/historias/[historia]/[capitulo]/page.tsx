@@ -131,6 +131,17 @@ export default async function CapituloPage({ params }: Props) {
             </Link>
           </p>
           <LineaDeAnios base={base} capitulos={capitulos} actual={capitulo.anio} />
+          {/* Los vecinos, siempre a la vista: se pasa de capítulo sin bajar, y al estar visibles la página los pide completos de antemano. */}
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4 sm:justify-start sm:gap-x-6">
+            <Link href={backHref} prefetch transitionTypes={VOLVER} className="relative inline-flex min-h-11 items-center text-[1.0625rem] font-bold underline decoration-2 underline-offset-4 hover:text-teja">
+              ← {newer ? newer.anio : "Al comienzo"}
+              <Espera />
+            </Link>
+            <Link href={nextHref} prefetch transitionTypes={ATRAS} className="relative inline-flex min-h-11 items-center text-[1.0625rem] font-bold underline decoration-2 underline-offset-4 hover:text-teja">
+              {older ? `Más atrás: ${older.anio}` : "Terminar"} →
+              <Espera />
+            </Link>
+          </div>
           <Teclas izquierda={backHref} derecha={nextHref} />
           {siguienteImagen && <Precargar src={siguienteImagen} />}
 
