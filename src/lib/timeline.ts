@@ -26,7 +26,7 @@ export type TimelineEntry = {
   title: string;
   place: string | null;
   /** Nombre del lugar sin la comuna, más la comuna y la región (si se conocen). */
-  placeInfo?: { name: string; comuna: string | null; region: string | null } | null;
+  placeInfo?: { name: string; comuna: string | null; region: string | null; /** Punto exacto en el mapa, si se anotó: [latitud, longitud]. */ point?: [number, number] | null } | null;
   description: string | null;
   age: number | null;
   /** La edad salió de dos fechas completas; si no, es solo la resta de los años y puede fallar por uno. */

@@ -43,7 +43,7 @@ function siteName(p: GuidePlace) {
 
 /** ¿Se puede armar una ruta? Solo si es un cementerio de verdad y se sabe la comuna; si no, Google Maps buscaría cualquier cosa. */
 const canRoute = (p: GuidePlace) => !p.cremation && !p.incomplete && Boolean(p.locality);
-const routeQuery = (p: GuidePlace) => `${siteName(p)}, ${p.locality}, Chile`;
+const routeQuery = (p: GuidePlace) => (p.destino ? p.destino.join(",") : `${siteName(p)}, ${p.locality}, Chile`);
 
 function mapsUrl(p: GuidePlace) {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(routeQuery(p))}`;

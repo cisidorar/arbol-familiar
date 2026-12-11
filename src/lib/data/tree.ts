@@ -312,7 +312,7 @@ const REGION_LABEL: Record<string, string> = {
   "13": "Región Metropolitana", "14": "Región de Los Ríos", "15": "Región de Arica y Parinacota", "16": "Región de Ñuble",
 };
 /** El lugar partido en nombre / comuna / región, para mostrarlo ordenado. */
-function placeInfoOf(raw: string | null, normalized: string | null, comunaCode: string | null, regionCode: string | null) {
+function placeInfoOf(raw: string | null, normalized: string | null, comunaCode: string | null, regionCode: string | null, lat: unknown = null, lng: unknown = null) {
   const text = (normalized ?? raw ?? "").trim();
   if (!text) return null;
   const comuna = comunaCode ? COMUNAS.find((c) => c[0] === comunaCode) ?? null : null;
@@ -320,7 +320,8 @@ function placeInfoOf(raw: string | null, normalized: string | null, comunaCode: 
   if (comuna && name.toLowerCase().endsWith(`, ${comuna[1].toLowerCase()}`)) name = name.slice(0, -(comuna[1].length + 2)).trim();
   const rc = regionCode ?? comuna?.[2] ?? null;
   const rn = rc ? REGION_NAMES.find((r) => r[0] === rc)?.[1] ?? null : null;
-  return { name, comuna: comuna?.[1] ?? null, region: rn ? REGION_LABEL[rc!] ?? `Región de ${rn}` : null };
+  const point: [number, number] | null = lat != null && lng != null && Number.isFinite(Number(lat)) && Number.isFinite(Number(lng)) ? [Number(lat), Number(lng)] : null;
+  return { name, comuna: comuna?.[1] ?? null, region: rn ? REGION_LABEL[rc!] ?? `Región de ${rn}` : null, point };
 }
 
 /**
@@ -449,7 +450,7 @@ export async function getPersonDetail(treeId: string, personId: string) {
             to_char(e.date_from, 'YYYY-MM-DD') as date_from,
             to_char(e.date_to, 'YYYY-MM-DD') as date_to,
             pl.raw_text as place_text, pl.normalized as place_normalized,
-            pl.comuna_code as place_comuna, pl.region_code as place_region
+            pl.comuna_code as place_comuna, pl.region_code as place_region, pl.latitude as place_lat, pl.longitude as place_lng
      from events e
      left join places pl on pl.id = e.place_id
      where e.person_id = $1
@@ -639,7 +640,7 @@ export async function getPersonDetail(treeId: string, personId: string) {
       kind: e.event_type,
       ...describeEvent(e.event_type, e.event_subtype, e.description),
       place: shownPlace(e.place_text, e.place_normalized, e.place_comuna, e.place_region),
-      placeInfo: placeInfoOf(e.place_text, e.place_normalized, e.place_comuna, e.place_region),
+      placeInfo: placeInfoOf(e.place_text, e.place_normalized, e.place_comuna, e.place_region, e.place_lat, e.place_lng),
       ...(e.event_type === "BIRT" ? { age: null, day: preciseDay(e.date_from, e.date_to, e.date_text) } : aged(year, preciseDay(e.date_from, e.date_to, e.date_text))),
       person: null,
       sources: sourcesOf.get(e.id) ?? [],

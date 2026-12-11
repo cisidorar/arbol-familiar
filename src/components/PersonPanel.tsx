@@ -46,7 +46,7 @@ interface TimelineEntry {
   tag: string | null;
   title: string;
   place: string | null;
-  placeInfo?: { name: string; comuna: string | null; region: string | null } | null;
+  placeInfo?: { name: string; comuna: string | null; region: string | null; point?: [number, number] | null } | null;
   description: string | null;
   age: number | null;
   ageExact?: boolean;
@@ -1073,7 +1073,7 @@ export default function PersonPanel({
                         <div className="flex flex-col items-start sm:items-end">
                           {where && (
                             <a
-                              href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent([site, info?.comuna, "Chile"].filter(Boolean).join(", "))}`}
+                              href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(info?.point ? info.point.join(",") : [site, info?.comuna, "Chile"].filter(Boolean).join(", "))}`}
                               target="_blank"
                               rel="noreferrer"
                               className={buttonClass("secundario", "shrink-0 !min-h-11 !px-4 !py-1 !text-base")}

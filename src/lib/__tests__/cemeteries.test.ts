@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { canonicalCemetery } from "../geo/cemeteries";
+import { groupBurials } from "../cemeteries";
 
 const disp = (t: string, burial = false) => canonicalCemetery(t, burial)?.display;
 
@@ -41,5 +42,18 @@ describe("canonicalCemetery", () => {
   });
   it("parques de entierro con comuna", () => {
     expect(disp("Parque Santiago, Santiago", true)).toBe("Parque Santiago, Santiago, Chile");
+  });
+});
+
+describe("Parque Santiago", () => {
+  it("lleva el nombre completo y la comuna de Huechuraba", () => {
+    expect(canonicalCemetery("Cementerio Parque Santiago, Huechuraba", true)).toMatchObject({ display: "Cementerio Parque Santiago, Huechuraba, Chile", locality: "Huechuraba", comunaCode: "13107" });
+  });
+  it("guarda el punto exacto donde están las tumbas, para llegar", () => {
+    const row = { personId: "a", personName: "A", placeText: "Cementerio Parque Santiago, Huechuraba", normalized: null, locality: null, birth: null, death: null, buried: null, note: null };
+    const [g] = groupBurials([{ ...row, point: [-33.3959279, -70.6124692] }, { ...row, personId: "b", personName: "B" }]);
+    expect(g.destino).toEqual([-33.3959279, -70.6124692]);
+    expect(g.people).toHaveLength(2);
+    expect(groupBurials([row])[0].destino ?? null).toBeNull();
   });
 });

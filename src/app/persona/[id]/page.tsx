@@ -122,7 +122,8 @@ export default async function PersonaPage({ params }: { params: Promise<{ id: st
   const comuna = burial?.placeInfo?.comuna ?? null;
   const regionText = burial?.placeInfo?.region ? (/^regi[oó]n/i.test(burial.placeInfo.region) ? burial.placeInfo.region : `Región ${burial.placeInfo.region}`) : null;
   const tomb = burial?.description?.replace(/^ubicaci[oó]n en el cementerio:\s*/i, "").trim() || null;
-  const routeTo = comuna && siteName ? `${siteName.split(",")[0].trim()}, ${comuna}, Chile` : null;
+  const point = burial?.placeInfo?.point ?? null;
+  const routeTo = point ? point.join(",") : comuna && siteName ? `${siteName.split(",")[0].trim()}, ${comuna}, Chile` : null;
 
   return (
     <div className="zb album min-h-screen text-ink [color-scheme:light]">
