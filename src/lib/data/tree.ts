@@ -450,7 +450,7 @@ export async function getPersonDetail(treeId: string, personId: string) {
             to_char(e.date_from, 'YYYY-MM-DD') as date_from,
             to_char(e.date_to, 'YYYY-MM-DD') as date_to,
             pl.raw_text as place_text, pl.normalized as place_normalized,
-            pl.comuna_code as place_comuna, pl.region_code as place_region, pl.latitude as place_lat, pl.longitude as place_lng
+            pl.comuna_code as place_comuna, pl.region_code as place_region, e.latitude as place_lat, e.longitude as place_lng
      from events e
      left join places pl on pl.id = e.place_id
      where e.person_id = $1

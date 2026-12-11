@@ -49,11 +49,10 @@ describe("Parque Santiago", () => {
   it("lleva el nombre completo y la comuna de Huechuraba", () => {
     expect(canonicalCemetery("Cementerio Parque Santiago, Huechuraba", true)).toMatchObject({ display: "Cementerio Parque Santiago, Huechuraba, Chile", locality: "Huechuraba", comunaCode: "13107" });
   });
-  it("guarda el punto exacto donde están las tumbas, para llegar", () => {
+  it("guarda el punto exacto de cada tumba, no del cementerio", () => {
     const row = { personId: "a", personName: "A", placeText: "Cementerio Parque Santiago, Huechuraba", normalized: null, locality: null, birth: null, death: null, buried: null, note: null };
     const [g] = groupBurials([{ ...row, point: [-33.3959279, -70.6124692] }, { ...row, personId: "b", personName: "B" }]);
-    expect(g.destino).toEqual([-33.3959279, -70.6124692]);
-    expect(g.people).toHaveLength(2);
-    expect(groupBurials([row])[0].destino ?? null).toBeNull();
+    expect(g.people.find((b) => b.personId === "a")?.point).toEqual([-33.3959279, -70.6124692]);
+    expect(g.people.find((b) => b.personId === "b")?.point).toBeNull();
   });
 });

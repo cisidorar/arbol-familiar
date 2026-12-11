@@ -43,14 +43,15 @@ function siteName(p: GuidePlace) {
 
 /** ¿Se puede armar una ruta? Solo si es un cementerio de verdad y se sabe la comuna; si no, Google Maps buscaría cualquier cosa. */
 const canRoute = (p: GuidePlace) => !p.cremation && !p.incomplete && Boolean(p.locality);
-const routeQuery = (p: GuidePlace) => (p.destino ? p.destino.join(",") : `${siteName(p)}, ${p.locality}, Chile`);
+const routeQuery = (p: GuidePlace) => `${siteName(p)}, ${p.locality}, Chile`;
 
 function mapsUrl(p: GuidePlace) {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(routeQuery(p))}`;
 }
 
-function directionsUrl(p: GuidePlace) {
-  return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(routeQuery(p))}`;
+/** La ruta: al punto exacto de la tumba si se anotó (b); si no, al cementerio. */
+function directionsUrl(p: GuidePlace, b?: { point?: [number, number] | null }) {
+  return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(b?.point ? b.point.join(",") : routeQuery(p))}`;
 }
 
 const NO_ROUTE = "Todavía no sabemos dónde queda este lugar";
@@ -573,7 +574,7 @@ export default function CemeteryGuide({
         </button>
         <div className="mt-auto flex flex-wrap items-center gap-3 border-t-2 border-line p-4 print:hidden">
           {canRoute(p) ? (
-            <a href={directionsUrl(p)} target="_blank" rel="noreferrer" className={buttonClass("secundario", "min-w-0 flex-1 !px-5")} aria-label={`Cómo llegar a donde descansa ${b.name} (se abre en el mapa)`}>
+            <a href={directionsUrl(p, b)} target="_blank" rel="noreferrer" className={buttonClass("secundario", "min-w-0 flex-1 !px-5")} aria-label={`Cómo llegar a donde descansa ${b.name} (se abre en el mapa)`}>
               Cómo llegar <span aria-hidden>↗</span>
             </a>
           ) : (

@@ -20,7 +20,7 @@ export type BurialRow = {
   buried: string | null;
   /** Nota del entierro ("Ubicación en el cementerio: cruz 158, patio 8"). */
   note: string | null;
-  /** Punto exacto anotado en el lugar: [latitud, longitud]. */
+  /** Punto exacto de la tumba en el mapa: [latitud, longitud]. */
   point?: [number, number] | null;
 };
 
@@ -33,6 +33,8 @@ export type Burial = {
   buried: string | null;
   /** Dónde dentro del cementerio (cruz, patio, sección…), si se sabe. */
   spot: string | null;
+  /** Punto exacto de la tumba en el mapa: [latitud, longitud], si se anotó. */
+  point?: [number, number] | null;
   /** Qué es para la persona del usuario ("tatarabuelo · rama materna"); lo llena la página. */
   relation?: string | null;
   /** "M" / "F" (o null si no se sabe); lo llena la página. */
@@ -52,8 +54,6 @@ export type CemeteryGroup = {
   incomplete: boolean;
   /** Fue cremación: no es un lugar, así que no va en la lista de cementerios ni lleva "Cómo llegar". */
   cremation?: boolean;
-  /** Punto exacto al que llegar (donde están las tumbas), si se anotó: [latitud, longitud]. */
-  destino?: [number, number] | null;
   people: Burial[];
 };
 
@@ -90,7 +90,6 @@ export function groupBurials(rows: BurialRow[]): CemeteryGroup[] {
       };
       groups.set(key, g);
     }
-    if (!g.destino && r.point) g.destino = r.point;
     if (g.people.some((p) => p.personId === r.personId)) continue;
     g.people.push({
       eventId: r.eventId ?? null,
@@ -99,6 +98,7 @@ export function groupBurials(rows: BurialRow[]): CemeteryGroup[] {
       birth: yearOf(r.birth),
       death: yearOf(r.death),
       buried: r.buried,
+      point: r.point ?? null,
       spot: detail ?? (noteSpot && SPOT_PREFIX.test(r.note ?? "") ? noteSpot : null),
     });
   }

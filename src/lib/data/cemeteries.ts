@@ -7,7 +7,7 @@ import { KNOWN_CEMETERIES } from "../geo/cemeteries-catalog";
 
 export async function getCemeteries(treeId: string): Promise<CemeteryGroup[]> {
   const { rows } = await getPool().query(
-    `select e.id as event_id, e.person_id, pl.raw_text, pl.normalized, pl.locality, pl.comuna_code, pl.region_code, pl.latitude, pl.longitude, e.date_text as buried, e.description as note,
+    `select e.id as event_id, e.person_id, pl.raw_text, pl.normalized, pl.locality, pl.comuna_code, pl.region_code, e.latitude, e.longitude, e.date_text as buried, e.description as note,
             (select pn.display_name from person_names pn where pn.person_id = e.person_id
                order by (pn.name_type = 'birth') desc, pn.id limit 1) as person_name,
             (select b.date_text from events b where b.person_id = e.person_id and b.event_type = 'BIRT' and b.date_text is not null limit 1) as birth,
