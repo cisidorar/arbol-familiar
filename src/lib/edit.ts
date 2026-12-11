@@ -84,6 +84,8 @@ export type EventForm = {
   review?: string;
   /** Comentario del pendiente (qué hay que mirar); solo vale si hay pendiente. */
   reviewNote?: string;
+  /** Solo en una sepultura: el punto de la tumba en el mapa, "latitud, longitud" como lo copia Google Maps. */
+  point?: string;
   /** Solo en un hecho de familia nuevo (matrimonio): con qué familia (pareja) se guarda. */
   familyId?: string;
 };
@@ -128,7 +130,24 @@ export type EventValues = {
   review: ReviewKind | null;
   /** Comentario del pendiente, o null (siempre null si no hay pendiente). */
   reviewNote: string | null;
+  /** Punto de la tumba en el mapa [latitud, longitud]; solo una sepultura lo lleva. */
+  point: [number, number] | null;
 };
+
+/**
+ * Lee unas coordenadas como las copia Google Maps ("-33.3959279, -70.6124692"; también sirve con punto y coma o
+ * separadas por un espacio). null si no son dos números dentro del rango de un mapa.
+ */
+export function parsePoint(text: string): [number, number] | null {
+  const m = /^\s*(-?\d{1,3}(?:\.\d+)?)\s*[,;\s]\s*(-?\d{1,3}(?:\.\d+)?)\s*$/.exec(text.replace(/\u2212/g, "-"));
+  if (!m) return null;
+  const lat = Number(m[1]);
+  const lng = Number(m[2]);
+  return Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? [lat, lng] : null;
+}
+
+/** Las coordenadas como se muestran en el formulario. */
+export const pointText = (lat: unknown, lng: unknown): string => (lat != null && lng != null ? `${lat}, ${lng}` : "");
 
 export type PersonForm = {
   given: string;
@@ -273,10 +292,18 @@ export function validateEvent(input: unknown, currentDate: string | null = null)
   const review = typeof o.review === "string" && REVIEW_KEYS.has(o.review) ? (o.review as ReviewKind) : null;
   const reviewNote = review ? cleanReviewNote(o.reviewNote) : null;
 
+  // El punto del mapa es de la sepultura; en otro hecho se ignora.
+  let point: [number, number] | null = null;
+  const rawPoint = type === "BURI" ? clean(o.point, 60) : null;
+  if (rawPoint) {
+    point = parsePoint(rawPoint);
+    if (!point) errors.point = "No entiendo esas coordenadas. Cópialas de Google Maps, por ejemplo: -33.3959279, -70.6124692.";
+  }
+
   if (Object.keys(errors).length) return { ok: false, errors };
   return {
     ok: true,
-    value: { type: type!, subtype: type === "EVEN" ? subtype : null, date, place, description, source, participants, review, reviewNote },
+    value: { type: type!, subtype: type === "EVEN" ? subtype : null, date, place, description, source, participants, review, reviewNote, point },
   };
 }
 

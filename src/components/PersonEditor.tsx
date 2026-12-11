@@ -79,7 +79,7 @@ export type PartnerChoice = { familyId: string; name: string; hasMarriage: boole
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 const isBlank = (f: EventForm) =>
   !f.date.trim() && !f.place.trim() && !f.text.trim() && !f.subtype.trim() && !f.sourceUrl.trim() && !f.sourceTitle.trim() &&
-  !f.sourceQuote.trim() && f.participants.length === 0 && !(f.type === "MARR" && f.familyId);
+  !f.sourceQuote.trim() && !(f.point ?? "").trim() && f.participants.length === 0 && !(f.type === "MARR" && f.familyId);
 
 function typeLabel(form: EventForm): string {
   if (form.type === "EVEN" && form.subtype.trim()) return form.subtype.trim();
@@ -852,7 +852,29 @@ function FactCard({
 
         {form.type === "BURI" ? (
           // La sepultura no pide fecha: importa en qué cementerio está.
-          <BurialPlaceField id={`${uid}-place`} value={form.place} onChange={(v) => onChange("place", v)} />
+          <>
+            <BurialPlaceField id={`${uid}-place`} value={form.place} onChange={(v) => onChange("place", v)} />
+            <div>
+              <label htmlFor={`${uid}-point`} className={labelClass}>
+                Ubicación de la tumba en el mapa (opcional)
+              </label>
+              <p className="mt-0.5 text-base text-gris">
+                En Google Maps, toca el punto de la tumba y copia los números que aparecen (latitud y longitud). Con eso, «Cómo llegar» abre ese punto exacto.
+              </p>
+              <input
+                id={`${uid}-point`}
+                value={form.point ?? ""}
+                onChange={(e) => onChange("point", e.target.value)}
+                inputMode="decimal"
+                autoComplete="off"
+                placeholder="-33.3959279, -70.6124692"
+                aria-invalid={Boolean(errors.point)}
+                aria-describedby={errors.point ? `${uid}-point-error` : undefined}
+                className={inputClass}
+              />
+              <FieldError id={`${uid}-point-error`} message={errors.point} />
+            </div>
+          </>
         ) : (
           <>
             <div>

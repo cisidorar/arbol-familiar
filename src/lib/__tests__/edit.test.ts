@@ -3,6 +3,7 @@ import {
   approxAgeAtDeath,
   dateForEditing,
   diedAsChild,
+  parsePoint,
   researchFactForm,
   validateEvent,
   validatePerson,
@@ -226,5 +227,29 @@ describe("researchFactForm: un hecho de investigacion.json cargado en el formula
 
   it("un hecho que nombra a otra persona no se edita en la app", () => {
     expect(researchFactForm(fact({ texto: "Probable matrimonio.", con: "SARA" }))).toBeNull();
+  });
+});
+
+describe("la ubicación de la tumba en el mapa", () => {
+  const sepultura = { type: "BURI", subtype: "", date: "", place: "Cementerio Parque Santiago, Huechuraba", text: "", sourceTitle: "", sourceUrl: "", sourceQuote: "" };
+
+  it("lee las coordenadas como las copia Google Maps", () => {
+    expect(parsePoint("-33.3959279, -70.6124692")).toEqual([-33.3959279, -70.6124692]);
+    expect(parsePoint("-33.3959279 -70.6124692")).toEqual([-33.3959279, -70.6124692]);
+    expect(parsePoint("-33.39;-70.61")).toEqual([-33.39, -70.61]);
+  });
+  it("rechaza lo que no son dos coordenadas de un mapa", () => {
+    for (const t of ["hola", "-33.39", "-133.39, -70.61", "-33.39, -270.61", "1, 2, 3"]) expect(parsePoint(t)).toBeNull();
+  });
+  it("la guarda en una sepultura, y pide corregirla si no se entiende", () => {
+    const ok = validateEvent({ ...sepultura, point: "-33.3959279, -70.6124692" });
+    expect(ok.ok && ok.value.point).toEqual([-33.3959279, -70.6124692]);
+    const mal = validateEvent({ ...sepultura, point: "cerca de la entrada" });
+    expect(!mal.ok && mal.errors.point).toBeTruthy();
+    expect(validateEvent(sepultura).ok && (validateEvent(sepultura) as { value: { point: unknown } }).value.point).toBeNull();
+  });
+  it("en otro hecho no se guarda", () => {
+    const r = validateEvent({ ...sepultura, type: "DEAT", point: "-33.39, -70.61" });
+    expect(r.ok && r.value.point).toBeNull();
   });
 });

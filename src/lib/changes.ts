@@ -25,6 +25,7 @@ const EVENT_FIELDS: [string, string][] = [
   ["subtype", "Nombre del hecho"],
   ["date", "Fecha"],
   ["place", "Lugar"],
+  ["point", "Ubicación en el mapa"],
   ["text", "Detalle"],
   ["sourceUrl", "Enlace de la fuente"],
   ["sourceTitle", "Fuente"],

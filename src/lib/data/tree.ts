@@ -10,7 +10,7 @@ import { COMUNAS } from "../geo/places";
 import { canonicalCemetery } from "../geo/cemeteries";
 import { REGION_NAMES } from "../geo/regions-light";
 import { getPool } from "../db/pool";
-import { approxAgeAtDeath, dateForEditing, diedAsChild, researchFactForm } from "../edit";
+import { approxAgeAtDeath, dateForEditing, diedAsChild, pointText, researchFactForm } from "../edit";
 import { applyResearch } from "../research";
 import {
   describeEvent,
@@ -664,6 +664,7 @@ export async function getPersonDetail(treeId: string, personId: string) {
           participants: (participantsOf.get(e.id) ?? []).map((p) => ({ role: p.role, name: p.name, personId: p.personId })),
           review: showReview ? ((e.review_kind as string | null) ?? "") : "",
           reviewNote: showReview ? ((e.review_note as string | null) ?? "") : "",
+          point: pointText(e.place_lat, e.place_lng),
         },
       },
     });

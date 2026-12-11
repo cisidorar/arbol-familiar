@@ -17,6 +17,7 @@ import {
   REVIEW_KINDS,
   FAMILY_EVENT_TYPES,
   NEW_FAMILY_EVENT_TYPES,
+  pointText,
   researchFactForm,
   validateEvent,
   validatePerson,
@@ -229,7 +230,7 @@ async function loadEvent(
 ): Promise<{ personId: string | null; familyId: string | null; dateText: string | null; form: EventSnapshot } | null> {
   const { rows } = await client.query(
     `select e.person_id, e.family_id, e.event_type, e.event_subtype, e.date_text, e.description, pl.raw_text as place_text,
-            src.title as source_title, src.url as source_url, src.quote as source_quote, e.review_kind, e.review_note
+            src.title as source_title, src.url as source_url, src.quote as source_quote, e.review_kind, e.review_note, e.latitude, e.longitude
      from events e
      left join places pl on pl.id = e.place_id
      left join lateral (
@@ -260,6 +261,7 @@ async function loadEvent(
       participants: await loadParticipants(client, eventId),
       review: r.review_kind ?? "",
       reviewNote: r.review_note ?? "",
+      point: pointText(r.latitude, r.longitude),
     },
   };
 }
@@ -309,6 +311,7 @@ function snapshotOf(v: EventValues, keptDate: string): EventSnapshot {
     participants: v.participants,
     review: v.review ?? "",
     reviewNote: v.reviewNote ?? "",
+    point: v.point ? pointText(v.point[0], v.point[1]) : "",
   };
 }
 
@@ -421,10 +424,10 @@ export async function insertEvent(
   const placeId = await upsertPlace(client, treeId, v.place, v.type === "BURI");
   const { rows } = await client.query(
     `insert into events (tree_id, person_id, event_type, event_subtype, date_text, date_from, date_to, place_id,
-                         description, origin, updated_at, updated_by, needs_review, review_kind, review_note)
-     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'manual', now(), $10, $11, $12, $13)
+                         description, origin, updated_at, updated_by, needs_review, review_kind, review_note, latitude, longitude)
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, 'manual', now(), $10, $11, $12, $13, $14, $15)
      returning id`,
-    [treeId, personId, v.type, v.subtype, date?.text ?? null, date?.from ?? null, date?.to ?? null, placeId, v.description, actor.id, v.review != null, v.review, v.reviewNote],
+    [treeId, personId, v.type, v.subtype, date?.text ?? null, date?.from ?? null, date?.to ?? null, placeId, v.description, actor.id, v.review != null, v.review, v.reviewNote, v.point?.[0] ?? null, v.point?.[1] ?? null],
   );
   const eventId = rows[0].id as string;
   await setEventSource(client, treeId, eventId, v.source);
@@ -509,17 +512,19 @@ async function applyEvent(
   if (v.date === "keep") {
     await client.query(
       `update events set event_type = $2, event_subtype = $3, place_id = $4, description = $5,
-              origin = 'manual', updated_at = now(), updated_by = $6, needs_review = $7, review_kind = $8, review_note = $9
+              origin = 'manual', updated_at = now(), updated_by = $6, needs_review = $7, review_kind = $8, review_note = $9,
+              latitude = $10, longitude = $11
        where id = $1`,
-      [eventId, v.type, v.subtype, placeId, v.description, actor.id, v.review != null, v.review, v.reviewNote],
+      [eventId, v.type, v.subtype, placeId, v.description, actor.id, v.review != null, v.review, v.reviewNote, v.point?.[0] ?? null, v.point?.[1] ?? null],
     );
   } else {
     await client.query(
       `update events set event_type = $2, event_subtype = $3, place_id = $4, description = $5,
               date_text = $7, date_from = $8, date_to = $9,
-              origin = 'manual', updated_at = now(), updated_by = $6, needs_review = $10, review_kind = $11, review_note = $12
+              origin = 'manual', updated_at = now(), updated_by = $6, needs_review = $10, review_kind = $11, review_note = $12,
+              latitude = $13, longitude = $14
        where id = $1`,
-      [eventId, v.type, v.subtype, placeId, v.description, actor.id, v.date?.text ?? null, v.date?.from ?? null, v.date?.to ?? null, v.review != null, v.review, v.reviewNote],
+      [eventId, v.type, v.subtype, placeId, v.description, actor.id, v.date?.text ?? null, v.date?.from ?? null, v.date?.to ?? null, v.review != null, v.review, v.reviewNote, v.point?.[0] ?? null, v.point?.[1] ?? null],
     );
   }
   await setEventSource(client, treeId, eventId, v.source);
